@@ -216,3 +216,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- ml-recsys-bootcamp ---
+# Work areas (keep the folders, ignore contents — see .gitkeep)
+checkpoints/*
+!checkpoints/.gitkeep
+outputs/*
+!outputs/.gitkeep
+experiments/*
+!experiments/.gitkeep
+data/*
+!data/.gitkeep
+notebooks/*
+!notebooks/.gitkeep
+
+# Model artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Experiment tracking & logs
+wandb/
+runs/
+logs/
+*.log
+
+# Secrets (belt-and-suspenders; .env already ignored above)
+*.key
+*.pem
+secrets.*

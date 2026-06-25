@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bootcamp"
+version = "0.0.1"
+description = "Personal 20-day ML / recommender-systems bootcamp (synthetic data only)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - private personal use" }
+authors = [{ name = "Justin Goh" }]
+dependencies = [
+    "torch",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "matplotlib",
+    "tqdm",
+    "rich",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+notebook = ["jupyter", "ipykernel"]
+hf = ["transformers", "accelerate"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

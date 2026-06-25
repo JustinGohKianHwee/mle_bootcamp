@@ -1,0 +1,20 @@
+# --- Core ---
+# Install PyTorch FIRST via the official selector to get the correct CUDA wheel:
+#   https://pytorch.org/get-started/locally/
+# torch is intentionally listed here but pin/choose the CUDA build yourself.
+torch
+numpy
+pandas
+scikit-learn
+matplotlib
+tqdm
+rich
+
+# --- Testing ---
+pytest
+
+# --- Optional (uncomment as needed) ---
+# jupyter
+# ipykernel
+# transformers
+# accelerate
