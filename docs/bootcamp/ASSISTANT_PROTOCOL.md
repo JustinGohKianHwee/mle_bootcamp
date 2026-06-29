@@ -41,6 +41,20 @@ Open questions / decisions: ...
 Next recommended step: ...
 ```
 
+## Per-day documentation pattern (required from Day 3 on)
+Every working day produces `docs/bootcamp/dayN_<slug>.md` from
+[DAY_TEMPLATE.md](DAY_TEMPLATE.md), containing:
+1. Concept notes
+2. Paper/report reading notes (incl. paper→implementation mapping + "what I learned")
+3. Implementation summary
+4. Test/profiling summary
+5. Limitations / deferred topics
+6. Explain-back answers
+7. Commit status
+
+Also update STATE.md (current position) and prepend a DAILY_LOG.md entry. Backlog: Day 1
+(Attention Is All You Need) and Day 2 paper notes are not yet written.
+
 ## Review checklist (from CLAUDE.md)
 tensor shapes · masks (causal/padding, `-inf`, off-by-one) · numerical stability ·
 train/eval mismatch · data leakage · metric correctness · memory (16 GB) ·
