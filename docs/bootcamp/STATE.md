@@ -1,12 +1,13 @@
 # Bootcamp State
 
-_Last updated: 2026-06-29 (Day 3 closeout)._ Keep this short and current; it's the
+_Last updated: 2026-06-30 (Day 4 closeout)._ Keep this short and current; it's the
 snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 1 — Transformer + PyTorch foundations
-- **Day:** 3 — Transformer-based sequential recommender (**complete; ready to commit**)
-- **Active file:** `src/bootcamp/models/transformer.py`
+- **Day:** 4 — Tiny training loop on synthetic sessions (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/data/{sequence_dataset,synthetic_ecommerce}.py`,
+  `src/bootcamp/training/losses.py`, `scripts/train_day4_next_item.py`
 - **Env:** torch `2.8.0+cu128`, CUDA verified (RTX 5070 Ti). (Earlier `cu132` DLL failure
   resolved by pinning a `cu128` build — pip wheels bundle their own CUDA runtime; a system
   CUDA toolkit is not required.)
@@ -26,8 +27,16 @@ snapshot both assistants read first.
   Architecture reviewed correct; full-model causal property verified (0.0 leakage).
   `tests/test_transformer.py` (9 tests) + `scripts/debug_day3_model.py` (device check).
   Day-3 doc: `docs/bootcamp/day3_transformer_sequential_recommender.md`.
+- **Day 4 (complete):** end-to-end next-item training loop. `NextItemDataset` (left-pad,
+  truncate-to-recent, shift targets, returns `input_ids`/`target_ids`/`attention_mask`),
+  `generate_synthetic_sessions` (item IDs `1..n_items`, `0`=PAD, category-biased, seeded),
+  `next_item_loss` (CE with `ignore_index=0`), `scripts/train_day4_next_item.py` (trains on
+  CUDA). Verified: shift has no target leakage; PAD-target loss-mask works. CUDA run:
+  loss 6.36→6.24 (~`ln(501)`; sanity loop, not tuned), ≈22 MB alloc. Tests: 21 Day-4
+  (`test_seq_data`, `test_synthetic_sessions`, `test_training_loss`, `test_day4_training`).
+  Day-4 doc: `docs/bootcamp/day4_tiny_training_loop.md`.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **37 passed**.
+  installed editable; `pytest` → **58 passed**.
 
 ## ⚠️ Known drift / decisions needed
 1. **Two source trees.** `src/bootcamp/` (scaffold/library layout) **and** `src/recsys/`
@@ -47,10 +56,13 @@ snapshot both assistants read first.
 - ✅ `scripts/debug_day3_model.py` confirms params/inputs/outputs on `cuda:0`. Safe to keep.
 
 ## Deferred / backlog (carried forward)
-- ⬜ **Padding attention mask** + **loss masking (`ignore_index=0`)** — padded slots still
-   attend and still count in CE. (Day-3 honest limitation; needed before real training.)
-- ⬜ Real DataLoader + training loop; sampled softmax / negatives for large vocab.
+- ✅ **Loss masking (`ignore_index=0`)** — done Day 4 (`next_item_loss`).
+- ✅ **Real DataLoader + training loop** — done Day 4 (`scripts/train_day4_next_item.py`).
+- ⬜ **Padding attention mask** — `NextItemDataset` returns `attention_mask` but the model
+   ignores it; real positions still attend to PAD keys. (Top deferred item.)
+- ⬜ Sampled softmax / negative sampling for large vocab (currently full-softmax CE).
 - ⬜ Ranking metrics: HitRate@K, Recall@K, NDCG@K (don't rely on CE alone).
+- ⬜ `model.eval()` path + train/eval split (tests use `dropout=0`, so no mismatch yet).
 - ⬜ Weight tying (item embedding as scoring head) — SASRec ties; we don't.
 - ⬜ GPU profiling, mixed precision, `torch.compile`, larger SASRec-style run (Phase 4).
 - ⬜ `tests/test_day01.py` still **empty** (recsys Day-1 untested).

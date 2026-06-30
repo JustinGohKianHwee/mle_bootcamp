@@ -4,6 +4,24 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 4 — Tiny training loop on synthetic sessions (COMPLETE) — 2026-06-30
+- Implemented the first end-to-end loop: `NextItemDataset` (left-pad, truncate-to-recent,
+  shift targets, returns `input_ids`/`target_ids`/`attention_mask`),
+  `generate_synthetic_sessions` (item IDs `1..n_items`, `0`=PAD, category-biased, seeded),
+  `next_item_loss` (CE `ignore_index=0`), `scripts/train_day4_next_item.py` (CUDA training).
+- Reviewed: shapes, shift alignment (no target leakage — verified), left-pad/truncation
+  off-by-one (correct), `0`=PAD consistency, loss masking (PAD targets ignored — verified).
+- CUDA run: loss 6.3606 → 6.2364 (~`ln(501)`; sanity loop, not tuned), ≈22.2 MB alloc /
+  81.8 MB reserved. Overfit test confirms the loop learns on an easy task.
+- Tests: `test_seq_data`, `test_synthetic_sessions`, `test_training_loss`,
+  `test_day4_training` → 21 pass; full suite **58 passed**.
+- Docs: added `day4_tiny_training_loop.md` (concept, SASRec mapping, 10 explain-back Q&A,
+  limitations); updated STATE + DAILY_LOG.
+- Honest limitations: `attention_mask` not wired into attention; PAD keys still attended;
+  no sampled softmax; no ranking metrics; no AMP/`torch.compile`/profiling.
+- **Next:** commit Day 4; Day 5 (Phase 1 consolidation: tests + profiling, SDPA benchmark)
+  or wire the padding attention mask.
+
 ## Day 3 — Transformer sequential recommender (COMPLETE) — 2026-06-29
 - Implemented `src/bootcamp/models/transformer.py`: `FeedForward`, pre-norm
   `TransformerEncoderBlock` (causal flag), `SequentialTransformerRecommender`

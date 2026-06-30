@@ -10,11 +10,12 @@ Key correctness concerns (let the day's review catch these):
 """
 
 from __future__ import annotations
-
+import torch
+from torch.utils.data import Dataset
 # NOTE: torch import is deferred to implementation time so the package imports without it.
 
 
-class NextItemDataset:
+class NextItemDataset(Dataset):
     """Causal next-item dataset (SASRec-style).
 
     For a sequence [i1, i2, ..., iN], inputs are [i1..i_{N-1}] and targets are
@@ -23,8 +24,46 @@ class NextItemDataset:
     TODO(Day 4): implement __init__/__len__/__getitem__ with padding + masking.
     """
 
-    def __init__(self, *args, **kwargs):
-        raise NotImplementedError("TODO(Day 4): implement NextItemDataset")
+    def __init__(
+        self,
+        sessions: list[list[int]],
+        max_len: int,
+        pad_id: int = 0,
+    ):
+        if max_len <= 0:
+            raise ValueError("max_len must be positive")
+
+        if any(len(session) < 2 for session in sessions):
+            raise ValueError("Each session must contain at least 2 items for next-item prediction")
+        self.sessions = sessions
+        self.max_len = max_len
+        self.pad_id = pad_id
+    
+    def __len__(self) -> int:
+        return len(self.sessions)
+    
+    def __getitem__(self, idx):
+        session = self.sessions[idx]
+        input_seq = session[:-1]
+        target_seq = session[1:]
+        if len(input_seq) > self.max_len:
+            input_seq = input_seq[-self.max_len:]
+            target_seq = target_seq[-self.max_len:]
+        
+        pad_len = self.max_len - len(input_seq)
+
+        padded_input = [self.pad_id] * pad_len + input_seq
+        padded_target = [self.pad_id] * pad_len + target_seq
+
+        attention_mask = [0] * pad_len + [1] * len(input_seq)
+
+        return {
+            "input_ids": torch.tensor(padded_input, dtype=torch.long),
+            "target_ids": torch.tensor(padded_target, dtype=torch.long),
+            "attention_mask": torch.tensor(attention_mask, dtype=torch.bool)
+        }
+
+
 
 
 class MaskedItemDataset:
