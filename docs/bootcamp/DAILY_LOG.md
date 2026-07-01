@@ -4,6 +4,22 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 6 — Synthetic e-commerce data foundation (COMPLETE, Phase 2 begins) — 2026-07-02
+- Implemented the synthetic recsys data foundation in `src/bootcamp/data/`: users, items,
+  timestamped interactions (`generate_users/items/interactions` → `generate()`),
+  `score_user_item`, `sample_action` (funnel), `sample_item_for_user`,
+  `build_user_sequences` (timestamp sort + action filter), `leave_one_out_split`
+  (train history / val target / test target), plus the Day-4 `NextItemDataset`.
+- Reviewed all 14 checklist items — no code fixes needed. Verified empirically:
+  determinism (`generate==generate`), item IDs `1..n` (0=PAD), timestamps sorted+unique,
+  split reconstructs the sequence (no leakage), action distribution monotone in score.
+- Tests: `tests/test_synthetic_ecommerce.py` (+ `tests/test_seq_data.py`) → 8 pass;
+  full suite **70 passed**. No new `src/recsys/` drift (all Day-6 code under `src/bootcamp/`).
+- Notes: `src/recsys/` `build_user_sequences`/`leave_one_out_split` now redundant (recommend
+  retiring); task referenced `test_sequence_dataset.py` but the file is `test_seq_data.py`.
+- Docs: added `day6_synthetic_ecommerce_data.md`; updated STATE + DAILY_LOG.
+- **Next:** commit Day 6; Day 7 (two-tower retrieval / MLP ranker) — not started yet.
+
 ## Day 5 — Consolidation + SDPA benchmark (COMPLETE, Phase 1 done) — 2026-07-01
 - Added `tests/test_day5_consolidation.py` (6 tests) and
   `scripts/benchmark_attention_sdpa.py` (manual attention vs `F.scaled_dot_product_attention`

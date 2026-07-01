@@ -12,7 +12,6 @@ Key correctness concerns (let the day's review catch these):
 from __future__ import annotations
 import torch
 from torch.utils.data import Dataset
-# NOTE: torch import is deferred to implementation time so the package imports without it.
 
 
 class NextItemDataset(Dataset):
@@ -21,7 +20,8 @@ class NextItemDataset(Dataset):
     For a sequence [i1, i2, ..., iN], inputs are [i1..i_{N-1}] and targets are
     [i2..iN] (predict the next item at each position).
 
-    TODO(Day 4): implement __init__/__len__/__getitem__ with padding + masking.
+    Returns left-padded input_ids, shifted target_ids, and attention_mask tensors.
+    Padding target positions use pad_id and should be ignored in the loss.
     """
 
     def __init__(
@@ -35,14 +35,14 @@ class NextItemDataset(Dataset):
 
         if any(len(session) < 2 for session in sessions):
             raise ValueError("Each session must contain at least 2 items for next-item prediction")
-        self.sessions = sessions
+        self.sessions = [list(session) for session in sessions]
         self.max_len = max_len
         self.pad_id = pad_id
     
     def __len__(self) -> int:
         return len(self.sessions)
     
-    def __getitem__(self, idx):
+    def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
         session = self.sessions[idx]
         input_seq = session[:-1]
         target_seq = session[1:]

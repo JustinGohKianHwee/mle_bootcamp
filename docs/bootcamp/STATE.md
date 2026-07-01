@@ -1,17 +1,16 @@
 # Bootcamp State
 
-_Last updated: 2026-07-01 (Day 5 closeout — Phase 1 complete)._ Keep this short and
-current; it's the snapshot both assistants read first.
+_Last updated: 2026-07-02 (Day 6 closeout)._ Keep this short and current; it's the
+snapshot both assistants read first.
 
 ## Current position
-- **Phase:** 1 — Transformer + PyTorch foundations (**COMPLETE**)
-- **Day:** 5 — Consolidation + SDPA benchmark (**complete; ready to commit**)
-- **Active files:** `tests/test_day5_consolidation.py`, `scripts/benchmark_attention_sdpa.py`
-- **Next recommended step (per ROADMAP):** begin **Phase 2 — Recommender-system
-  foundations (Days 6–11)**: synthetic e-commerce data model + sequence datasets, retrieval
-  (two-tower), ranking (MLP), CTR/CVR, negative sampling, and formal metrics
-  (AUC/GAUC/NDCG/Recall@K/calibration). Or clear a top backlog item first (padding attention
-  mask, ranking metrics).
+- **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
+- **Day:** 6 — Synthetic e-commerce data foundation (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/data/{synthetic_ecommerce,sequence_dataset,__init__}.py`,
+  `tests/test_synthetic_ecommerce.py`
+- **Next recommended step (per ROADMAP):** Day 7 — retrieval (two-tower) or ranking (MLP)
+  on the new synthetic data; then negative sampling + formal metrics
+  (AUC/GAUC/NDCG/Recall@K/calibration). *Do not start Day 7 until asked.*
 - **Env:** torch `2.8.0+cu128`, CUDA verified (RTX 5070 Ti). (Earlier `cu132` DLL failure
   resolved by pinning a `cu128` build — pip wheels bundle their own CUDA runtime; a system
   CUDA toolkit is not required.)
@@ -45,13 +44,22 @@ current; it's the snapshot both assistants read first.
   on/off). Verified: outputs match to ~1e-6; SDPA faster; **memory is the headline** —
   `T=512` manual ≈84 MB vs SDPA 16.9 MB (naive `(B,H,T,T)` = O(T²)). Return type is a Tensor
   (no tuple hazard). Day-5 doc: `docs/bootcamp/day5_consolidation_sdpa.md`.
+- **Day 6 (complete):** synthetic recsys data foundation in `src/bootcamp/data/`.
+  `generate_users/items/interactions` → `generate()` (frozen-dataclass `EcommerceData`),
+  `score_user_item`, `sample_action` (monotone funnel), `sample_item_for_user`,
+  `build_user_sequences` (timestamp sort + action filter), `leave_one_out_split`
+  (train/val/test, no leakage). `NextItemDataset` unchanged (Day 4). Verified: determinism,
+  item IDs `1..n` (0=PAD), sorted timestamps, split reconstruction, action monotonicity.
+  Tests: `tests/test_synthetic_ecommerce.py` + `tests/test_seq_data.py` (8). No new
+  `src/recsys/` drift. Day-6 doc: `docs/bootcamp/day6_synthetic_ecommerce_data.md`.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **64 passed**.
+  installed editable; `pytest` → **70 passed**.
 
 ## ⚠️ Known drift / decisions needed
-1. **Two source trees.** `src/bootcamp/` (scaffold/library layout) **and** `src/recsys/`
-   (Day-1 recsys warmup). Decide whether to (a) keep both, (b) move `src/recsys/` under
-   `src/bootcamp/`, or (c) standardize on one. *No code moved yet.*
+1. **Two source trees.** `src/bootcamp/` (canonical) **and** `src/recsys/` (Day-1 warmup).
+   Day 6 re-implemented `build_user_sequences` + `leave_one_out_split` under
+   `src/bootcamp/data/`, so the `src/recsys/` copies are now **redundant**. Recommend
+   deleting/retiring `src/recsys/` (decision still open). *No code moved yet.*
 2. **Out-of-phase work.** The recsys baselines belong to **Phase 2 (Days 6–11)** but were
    done on Day 1 as a warmup. Acceptable, but the day counter and phase mapping aren't
    1:1 — treat the phase boundaries (not the day number) as canonical.
@@ -79,3 +87,7 @@ current; it's the snapshot both assistants read first.
 - ⬜ Paper notes for Day 1 (Attention Is All You Need) & Day 2 not yet written.
 - ⬜ `test_day5_tiny_training_step_on_cuda` lacks a `skipif(not cuda)` guard — errors (not
    skips) on CPU-only machines. One-line fix suggested, not yet applied.
+- ⬜ Day-4 test files (`test_seq_data.py`, `test_synthetic_sessions.py`) vs the referenced
+   `test_sequence_dataset.py` — naming is inconsistent; consider a rename pass.
+- ⬜ `sample_action` uses unnormalized threshold probs; `popularity` weight is weak — fine
+   for synthetic signal, revisit if metrics need a sharper funnel.
