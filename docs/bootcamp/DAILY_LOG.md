@@ -4,6 +4,20 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 5 — Consolidation + SDPA benchmark (COMPLETE, Phase 1 done) — 2026-07-01
+- Added `tests/test_day5_consolidation.py` (6 tests) and
+  `scripts/benchmark_attention_sdpa.py` (manual attention vs `F.scaled_dot_product_attention`
+  across `seq_len 64–512`, causal on/off).
+- Reviewed: shapes, CUDA sync, peak-memory reset, no CPU→GPU transfer in the timed loop,
+  Tensor (not tuple) return. All correct. One minor issue: the CUDA training-step test lacks
+  a `skipif(not cuda)` guard (would error on CPU-only). Flagged, not changed (manual-first).
+- Verified: `pytest tests/test_day5_consolidation.py -q` → 6 passed; full suite **64 passed**;
+  benchmark reproduced (memory identical, timings within noise).
+- Result: manual ≈ SDPA to ~1e-6; SDPA faster; headline is **memory** — `T=512` manual
+  ≈84 MB vs SDPA 16.9 MB (naive `(B,H,T,T)` = O(T²) → motivates FlashAttention, Day 12).
+- Docs: added `day5_consolidation_sdpa.md`; updated STATE (Phase 1 complete) + DAILY_LOG.
+- **Next:** commit Day 5; begin Phase 2 (Recommender-system foundations, Days 6–11).
+
 ## Day 4 — Tiny training loop on synthetic sessions (COMPLETE) — 2026-06-30
 - Implemented the first end-to-end loop: `NextItemDataset` (left-pad, truncate-to-recent,
   shift targets, returns `input_ids`/`target_ids`/`attention_mask`),
