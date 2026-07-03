@@ -4,6 +4,24 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 7 — Retrieval → Ranking → Re-ranking (COMPLETE) — 2026-07-03
+- Implemented the full funnel: `TwoTowerRetrieval` (matched-pair `(B,)`, in-batch
+  `full_logits` `(B,B)`, `score_all_items` `(B,num_items)`); `retrieval/candidate_generation.py`
+  (mask-seen + top-k); `RankerMLP` (user/item/category/brand/price → MLP → CTR logit);
+  `ranking/score_candidates.py` (score retrieved candidates + sort); `reranking/rerank.py`
+  (dedup, exclude seen, `max_per_category`, pad `-1`/`-inf`); benchmark script.
+- Reviewed all modules — no code fixes needed. Verified in-batch negatives: diagonal becomes
+  argmax 19% → 100% after training; `full_logits` `(B,B)`, `score_all_items` `(B,num_items)`.
+- Tests: `test_two_tower`, `test_candidate_generation`, `test_ranker`, `test_score_candidates`,
+  `test_rerank`, `test_day7_funnel` → full suite **100 passed**. NOTE: only a deterministic
+  hand-written funnel test exists; the described synthetic-ecommerce funnel test was NOT found.
+- Benchmark (recorded prior run, RTX 5070 Ti, torch 2.8.0+cu128): two-tower `(B,B)` memory
+  grows ~quadratically (B=8192 → ~1.56 GB peak, ~829k ex/s); ranker ~linear (~413 MB flat,
+  up to ~4.98M ex/s at B=32768). Script re-verified as importable/compilable (not re-run).
+- Docs: added `day7_retrieval_ranking_reranking.md` (incl. YouTube DNN 2016 paper notes +
+  mapping); updated STATE + DAILY_LOG.
+- **Next:** commit Day 7; Day 8/9 (negative sampling + cold start, formal metrics) — not started.
+
 ## Day 6 — Synthetic e-commerce data foundation (COMPLETE, Phase 2 begins) — 2026-07-02
 - Implemented the synthetic recsys data foundation in `src/bootcamp/data/`: users, items,
   timestamped interactions (`generate_users/items/interactions` → `generate()`),

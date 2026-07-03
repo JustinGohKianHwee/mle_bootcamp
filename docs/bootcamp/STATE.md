@@ -1,16 +1,17 @@
 # Bootcamp State
 
-_Last updated: 2026-07-02 (Day 6 closeout)._ Keep this short and current; it's the
+_Last updated: 2026-07-03 (Day 7 closeout)._ Keep this short and current; it's the
 snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 6 — Synthetic e-commerce data foundation (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/data/{synthetic_ecommerce,sequence_dataset,__init__}.py`,
-  `tests/test_synthetic_ecommerce.py`
-- **Next recommended step (per ROADMAP):** Day 7 — retrieval (two-tower) or ranking (MLP)
-  on the new synthetic data; then negative sampling + formal metrics
-  (AUC/GAUC/NDCG/Recall@K/calibration). *Do not start Day 7 until asked.*
+- **Day:** 7 — Retrieval → Ranking → Re-ranking (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/models/{two_tower,ranker}.py`,
+  `src/bootcamp/{retrieval,ranking,reranking}/*.py`,
+  `scripts/benchmark_day7_retrieval_ranking.py`, `tests/test_{two_tower,candidate_generation,
+  ranker,score_candidates,rerank,day7_funnel}.py`
+- **Next recommended step (per ROADMAP):** Day 8/9 — negative sampling + cold start, then
+  formal metrics (AUC/GAUC/NDCG/Recall@K/calibration). *Do not start until asked.*
 - **Env:** torch `2.8.0+cu128`, CUDA verified (RTX 5070 Ti). (Earlier `cu132` DLL failure
   resolved by pinning a `cu128` build — pip wheels bundle their own CUDA runtime; a system
   CUDA toolkit is not required.)
@@ -52,8 +53,17 @@ snapshot both assistants read first.
   item IDs `1..n` (0=PAD), sorted timestamps, split reconstruction, action monotonicity.
   Tests: `tests/test_synthetic_ecommerce.py` + `tests/test_seq_data.py` (8). No new
   `src/recsys/` drift. Day-6 doc: `docs/bootcamp/day6_synthetic_ecommerce_data.md`.
+- **Day 7 (complete):** retrieval → ranking → re-ranking funnel. `TwoTowerRetrieval`
+  (matched-pair `(B,)`, in-batch `full_logits` `(B,B)`, `score_all_items` `(B,num_items)`),
+  `retrieval/candidate_generation.py` (mask-seen + top-k), `RankerMLP` (5-feature MLP → CTR
+  logit), `ranking/score_candidates.py` (score + sort candidates),
+  `reranking/rerank.py` (dedup + seen-exclusion + per-category cap + `-1`/`-inf` pad),
+  `scripts/benchmark_day7_retrieval_ranking.py`. Verified: in-batch diagonal→argmax 19%→100%
+  after training. Benchmark (RTX 5070 Ti): two-tower `(B,B)` memory grows ~quadratically
+  (B=8192 → ~1.56 GB peak), ranker ~linear (~413 MB flat). Day-7 doc:
+  `docs/bootcamp/day7_retrieval_ranking_reranking.md`.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **70 passed**.
+  installed editable; `pytest` → **100 passed**.
 
 ## ⚠️ Known drift / decisions needed
 1. **Two source trees.** `src/bootcamp/` (canonical) **and** `src/recsys/` (Day-1 warmup).
@@ -91,3 +101,7 @@ snapshot both assistants read first.
    `test_sequence_dataset.py` — naming is inconsistent; consider a rename pass.
 - ⬜ `sample_action` uses unnormalized threshold probs; `popularity` weight is weak — fine
    for synthetic signal, revisit if metrics need a sharper funnel.
+- ⬜ **Day-7 synthetic-ecommerce funnel test missing.** Only the deterministic hand-written
+   `test_day7_funnel.py` exists; no test drives the funnel from `generate()`/`EcommerceConfig`.
+- ⬜ Day-7 retrieval is brute-force (`user_emb @ all_item_emb.T`), no ANN; new package
+   `__init__.py` files are empty (cosmetic vs other subpackages' docstrings).
