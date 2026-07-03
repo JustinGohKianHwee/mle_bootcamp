@@ -4,6 +4,23 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 8 — Metrics & Evaluation (COMPLETE) — 2026-07-04
+- Implemented manual metrics (no numpy/sklearn): `metrics/auc.py` (`binary_auc` pairwise
+  ROC-AUC w/ tie=0.5; `grouped_auc`/GAUC skipping single-class groups, weighted/uniform;
+  `user_auc`/UAUC wrapper), `metrics/ranking.py` (`hit_at_k`, `recall_at_k` set-deduped,
+  `dcg_at_k`, `ndcg_at_k` w/ zero-ideal→0), `metrics/calibration.py` (`calibration_bins`
+  w/ p=1.0 in last bin, `expected_calibration_error`).
+- Reviewed all functions — correct, no code rewrites. Confirmed GAUC serves as UAUC when
+  `group_ids=user_ids` (explicit `user_auc` wrapper).
+- **Closeout fix:** the obsolete scaffold `tests/test_metrics_placeholders.py` referenced
+  removed names (`auc.auc`) and broke collection; removed it plus dead stub modules
+  `metrics/ndcg.py` + `metrics/recall.py` (superseded by `ranking.py`, unimported).
+- Tests: `test_metrics_{auc,ranking,calibration}.py` → 47 pass; full suite **140 passed**.
+- Docs: added `day8_metrics_and_evaluation.md`; updated STATE + DAILY_LOG.
+- Deferred: vectorized versions, query-level/pair-count GAUC, PR-AUC/AP, MRR/MAP,
+  diversity/novelty/coverage, online A/B metrics.
+- **Next:** commit Day 8; Day 9 (negative sampling + cold start) — not started.
+
 ## Day 7 — Retrieval → Ranking → Re-ranking (COMPLETE) — 2026-07-03
 - Implemented the full funnel: `TwoTowerRetrieval` (matched-pair `(B,)`, in-batch
   `full_logits` `(B,B)`, `score_all_items` `(B,num_items)`); `retrieval/candidate_generation.py`

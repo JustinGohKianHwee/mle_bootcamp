@@ -1,17 +1,15 @@
 # Bootcamp State
 
-_Last updated: 2026-07-03 (Day 7 closeout)._ Keep this short and current; it's the
+_Last updated: 2026-07-04 (Day 8 closeout)._ Keep this short and current; it's the
 snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 7 — Retrieval → Ranking → Re-ranking (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/models/{two_tower,ranker}.py`,
-  `src/bootcamp/{retrieval,ranking,reranking}/*.py`,
-  `scripts/benchmark_day7_retrieval_ranking.py`, `tests/test_{two_tower,candidate_generation,
-  ranker,score_candidates,rerank,day7_funnel}.py`
-- **Next recommended step (per ROADMAP):** Day 8/9 — negative sampling + cold start, then
-  formal metrics (AUC/GAUC/NDCG/Recall@K/calibration). *Do not start until asked.*
+- **Day:** 8 — Metrics & Evaluation (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/metrics/{auc,ranking,calibration,__init__}.py`,
+  `tests/test_metrics_{auc,ranking,calibration}.py`
+- **Next recommended step (per ROADMAP):** Day 9 — negative sampling + cold start /
+  exploration. *Do not start until asked.*
 - **Env:** torch `2.8.0+cu128`, CUDA verified (RTX 5070 Ti). (Earlier `cu132` DLL failure
   resolved by pinning a `cu128` build — pip wheels bundle their own CUDA runtime; a system
   CUDA toolkit is not required.)
@@ -62,8 +60,16 @@ snapshot both assistants read first.
   after training. Benchmark (RTX 5070 Ti): two-tower `(B,B)` memory grows ~quadratically
   (B=8192 → ~1.56 GB peak), ranker ~linear (~413 MB flat). Day-7 doc:
   `docs/bootcamp/day7_retrieval_ranking_reranking.md`.
+- **Day 8 (complete):** manual metrics (no numpy/sklearn). `metrics/auc.py`
+  (`binary_auc` pairwise ROC-AUC w/ 0.5 ties; `grouped_auc`/GAUC skipping single-class groups,
+  weighted-by-count or uniform; `user_auc`/UAUC wrapper), `metrics/ranking.py`
+  (`hit_at_k`, `recall_at_k` set-deduped, `dcg_at_k`, `ndcg_at_k` zero-ideal→0),
+  `metrics/calibration.py` (`calibration_bins` w/ p=1.0 in last bin, `expected_calibration_error`).
+  Reviewed correct — no code fixes. Removed obsolete scaffold (placeholder test + dead
+  `ndcg.py`/`recall.py` stubs). Tests: `test_metrics_{auc,ranking,calibration}.py` (47).
+  Day-8 doc: `docs/bootcamp/day8_metrics_and_evaluation.md`.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **100 passed**.
+  installed editable; `pytest` → **140 passed**.
 
 ## ⚠️ Known drift / decisions needed
 1. **Two source trees.** `src/bootcamp/` (canonical) **and** `src/recsys/` (Day-1 warmup).
@@ -89,7 +95,9 @@ snapshot both assistants read first.
 - ⬜ **Padding attention mask** — `NextItemDataset` returns `attention_mask` but the model
    ignores it; real positions still attend to PAD keys. (Top deferred item.)
 - ⬜ Sampled softmax / negative sampling for large vocab (currently full-softmax CE).
-- ⬜ Ranking metrics: HitRate@K, Recall@K, NDCG@K (don't rely on CE alone).
+- ✅ **Ranking metrics: Hit@K, Recall@K, DCG/NDCG@K + AUC/GAUC/UAUC + calibration/ECE** —
+   done Day 8 (`src/bootcamp/metrics/`). Deferred variants: vectorized (numpy/torch) versions,
+   query-level & pair-count-weighted GAUC, PR-AUC/AP, MRR/MAP, diversity/novelty/coverage.
 - ⬜ `model.eval()` path + train/eval split (tests use `dropout=0`, so no mismatch yet).
 - ⬜ Weight tying (item embedding as scoring head) — SASRec ties; we don't.
 - ⬜ GPU profiling, mixed precision, `torch.compile`, larger SASRec-style run (Phase 4).

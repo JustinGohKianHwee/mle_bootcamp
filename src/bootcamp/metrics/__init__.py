@@ -1,5 +1,17 @@
-"""Evaluation metrics: AUC, GAUC, NDCG, Recall@K, calibration (Day 8).
+"""Evaluation metrics for recommender-system experiments."""
 
-MANUAL-FIRST — implement each from its definition, then verify against a reference
-(e.g. sklearn) and small hand-computed cases. See docs/metrics_and_evaluation.md.
-"""
+from bootcamp.metrics.auc import binary_auc, grouped_auc, user_auc
+from bootcamp.metrics.calibration import calibration_bins, expected_calibration_error
+from bootcamp.metrics.ranking import dcg_at_k, hit_at_k, ndcg_at_k, recall_at_k
+
+__all__ = [
+    "binary_auc",
+    "grouped_auc",
+    "hit_at_k",
+    "recall_at_k",
+    "dcg_at_k",
+    "ndcg_at_k",
+    "calibration_bins",
+    "expected_calibration_error",
+    "user_auc"
+]
