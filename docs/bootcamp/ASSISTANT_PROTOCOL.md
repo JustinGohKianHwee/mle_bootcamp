@@ -55,6 +55,15 @@ Every working day produces `docs/bootcamp/dayN_<slug>.md` from
 Also update STATE.md (current position) and prepend a DAILY_LOG.md entry. Backlog: Day 1
 (Attention Is All You Need) and Day 2 paper notes are not yet written.
 
+## Claude Code usage: manual-first now, appification later
+- **Bootcamp phase (now):** foundational ML/recsys code stays **manual-first** for learning —
+  attention, transformer blocks, losses, metrics, samplers, masking, training-loop
+  fundamentals, and GPU/memory reasoning. Assistants review/hint/quiz only.
+- **Platform phase (later, post-bootcamp):** when turning the repo into a training
+  playground/platform/app, Claude Code may be used **heavily** for appification — config
+  systems, run folders, CLI wrappers, report generation, dashboards, visualization, docs,
+  server/app layer, queue UX, refactors, and polish. (See ROADMAP "Future direction".)
+
 ## Review checklist (from CLAUDE.md)
 tensor shapes · masks (causal/padding, `-inf`, off-by-one) · numerical stability ·
 train/eval mismatch · data leakage · metric correctness · memory (16 GB) ·

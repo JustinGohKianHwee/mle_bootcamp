@@ -1,15 +1,21 @@
 # Bootcamp State
 
-_Last updated: 2026-07-04 (Day 8 closeout)._ Keep this short and current; it's the
+_Last updated: 2026-07-05 (Day 9 closeout)._ Keep this short and current; it's the
 snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 8 — Metrics & Evaluation (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/metrics/{auc,ranking,calibration,__init__}.py`,
-  `tests/test_metrics_{auc,ranking,calibration}.py`
-- **Next recommended step (per ROADMAP):** Day 9 — negative sampling + cold start /
-  exploration. *Do not start until asked.*
+- **Day:** 9 — Negative sampling, cold start & exploration (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/sampling/negative_sampling.py`,
+  `src/bootcamp/cold_start/baselines.py`, `src/bootcamp/reranking/exploration.py`,
+  `scripts/compare_negative_sampling.py`,
+  `tests/test_{negative_sampling,cold_start_baselines,exploration_reranking}.py`
+- **Next recommended step (per ROADMAP):** Days 10–11 — remaining Phase-2 foundations
+  (e.g. wire a random-vs-impression training comparison, or GPU/memory topics). *Do not
+  start until asked.*
+- **Future direction (recorded, not in scope):** evolve into a single-GPU ML/recsys training
+  playground platform after Day 9–11 — see ROADMAP "Future direction" + memory
+  `platform-after-bootcamp`. Do not build until greenlit.
 - **Env:** torch `2.8.0+cu128`, CUDA verified (RTX 5070 Ti). (Earlier `cu132` DLL failure
   resolved by pinning a `cu128` build — pip wheels bundle their own CUDA runtime; a system
   CUDA toolkit is not required.)
@@ -68,8 +74,17 @@ snapshot both assistants read first.
   Reviewed correct — no code fixes. Removed obsolete scaffold (placeholder test + dead
   `ndcg.py`/`recall.py` stubs). Tests: `test_metrics_{auc,ranking,calibration}.py` (47).
   Day-8 doc: `docs/bootcamp/day8_metrics_and_evaluation.md`.
+- **Day 9 (complete):** negative sampling, cold start, exploration (pure-Python,
+  deterministic, synthetic). `sampling/negative_sampling.py` (random & impression negatives
+  w/ exclusion sets + replacement, pointwise/pairwise builders), `cold_start/baselines.py`
+  (popularity/category/trending, `item_id`-ascending tie-break), `reranking/exploration.py`
+  (quota-based `rerank_with_exploration`: exploration_score picks inclusion, base_score sets
+  order, unselected-exploration cannot leak into exploitation slots). Verified all critical
+  properties; no positives sampled as negatives. Populated empty `reranking/__init__.py`.
+  Tests: `test_{negative_sampling,cold_start_baselines,exploration_reranking}.py` (37).
+  Day-9 doc: `docs/bootcamp/day9_negative_sampling_cold_start_exploration.md`.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **140 passed**.
+  installed editable; `pytest` → **177 passed**.
 
 ## ⚠️ Known drift / decisions needed
 1. **Two source trees.** `src/bootcamp/` (canonical) **and** `src/recsys/` (Day-1 warmup).

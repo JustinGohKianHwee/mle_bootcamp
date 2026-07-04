@@ -4,6 +4,38 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Planning update — future platform direction recorded — 2026-07-04
+- Recorded (docs only, no code) the long-term direction: after the learning phase matures
+  (~post Day 9–11), evolve the repo into a compact single-GPU ML/recsys training playground
+  platform (reproducible experiments: synthetic data, retrieval→ranking→rerank,
+  SASRec/BERT4Rec/BST, negative-sampling comparisons, AUC/GAUC/NDCG/Recall@K/calibration/ECE,
+  train/eval configs, per-run metrics.json/checkpoints/loss-curves/eval_report.md, GPU
+  benchmarks). Reference (not copied): Zerui18/zlab — differentiate by out-discipline /
+  out-test / out-evaluate / out-domain (recsys), not out-breadth.
+- Recorded Claude-usage principle: manual-first for foundational code during the bootcamp;
+  heavy Claude appification (configs, run folders, CLI, reports, dashboards, app layer) later.
+- Files: ROADMAP.md (new "Future direction" section, canonical preserved), ASSISTANT_PROTOCOL.md
+  (Claude-usage principle), STATE.md (one-line pointer). No competing roadmap created.
+
+## Day 9 — Negative sampling, cold start & exploration (COMPLETE) — 2026-07-05
+- Implemented (pure-Python, deterministic, synthetic): `sampling/negative_sampling.py`
+  (random & impression negatives w/ exclusion sets, with/without replacement; pointwise &
+  pairwise example builders), `cold_start/baselines.py` (popularity/category/trending
+  baselines, `item_id`-ascending tie-break), `reranking/exploration.py` (quota-based
+  `rerank_with_exploration`). Plus `scripts/compare_negative_sampling.py` demo.
+- Reviewed all correctness points — no core-logic fixes needed. Verified: positives never
+  sampled as negatives; impression negatives only from impressed-but-not-positive; cold-start
+  deterministic; exploration quota respected; high-base-score exploration not demoted;
+  unselected exploration cannot leak into exploitation slots; deterministic on ties.
+- **Consistency fix:** `reranking/__init__.py` was empty (siblings export) → populated with
+  exploration API + Day-7 `final_rerank_with_rules`.
+- Tests: `test_{negative_sampling,cold_start_baselines,exploration_reranking}.py` → 37 pass;
+  full suite **177 passed**. Compare script runs.
+- Docs: added `day9_negative_sampling_cold_start_exploration.md`; updated STATE + DAILY_LOG.
+- Deferred: vectorized/batched sampler, content/embedding cold-start fallback, real bandit
+  exploration, and a random-vs-impression **training comparison** run.
+- **Next:** commit Day 9; Days 10–11 (remaining Phase-2) — not started.
+
 ## Day 8 — Metrics & Evaluation (COMPLETE) — 2026-07-04
 - Implemented manual metrics (no numpy/sklearn): `metrics/auc.py` (`binary_auc` pairwise
   ROC-AUC w/ tie=0.5; `grouped_auc`/GAUC skipping single-class groups, weighted/uniform;

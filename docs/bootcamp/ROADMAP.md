@@ -53,3 +53,26 @@ between the two assistants. Adjust day contents freely within a phase.
   rewrites unless explicitly requested.
 - **Synthetic data only.** No real users/logs/secrets/confidential architecture.
 - **Hardware:** single RTX 5070 Ti, 16 GB. No H100/A100/multi-node assumptions.
+
+## Future direction (post-bootcamp — recorded, NOT yet in scope)
+
+> This is a forward-looking note, not a competing plan. The 20-day bootcamp above remains
+> the active contract. Do **not** start building the platform until the learning phase
+> matures (roughly **after Day 9–11**) and the human explicitly greenlights it. See also
+> memory `platform-after-bootcamp`.
+
+Long term, this repo evolves from a manual-first bootcamp into a **compact single-GPU
+ML/recsys training playground platform** for reproducible experiments. Target capabilities:
+- synthetic e-commerce datasets;
+- retrieval → ranking → re-ranking pipelines;
+- SASRec / BERT4Rec / BST-style sequence recommenders;
+- negative-sampling comparisons;
+- AUC / GAUC / NDCG / Recall@K / calibration / ECE;
+- train/eval configs;
+- per-run artifacts: `metrics.json`, checkpoints, loss curves, `eval_report.md`;
+- GPU memory & throughput benchmarks.
+
+**Reference (do not copy):** use **Zerui18/zlab** as a benchmark for experiment-management
+ideas, config design, and platform direction. **Differentiation:** don't try to
+out-*breadth* zlab — out-**discipline** it, out-**test** it, out-**evaluate** it, and
+out-**domain** it for recsys.
