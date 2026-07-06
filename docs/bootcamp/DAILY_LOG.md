@@ -17,6 +17,42 @@ Append one entry per working session. Newest at top. Keep entries terse.
 - Files: ROADMAP.md (new "Future direction" section, canonical preserved), ASSISTANT_PROTOCOL.md
   (Claude-usage principle), STATE.md (one-line pointer). No competing roadmap created.
 
+## Day 10A follow-up + roadmap coverage review — 2026-07-06
+- **Determinism fix (applied):** `backtest_report.py` now builds `compare_slice_metrics` from
+  a **sorted** key union and sorts `largest_auc_regressions`/`diagnose_auc_regressions`/report
+  by `(auc_delta, slice_key)`. Added 2 tie-order tests. Day-10A tests 49→**51**; full suite
+  226→**228 passed**.
+- **PDFs git-ignored:** added both `docs/*.pdf` reference PDFs to `.gitignore` (local study
+  only). Confirmed never tracked (no `git rm --cached` needed) and no longer shown by git.
+- **Coverage review → roadmap extended 20 → 23 days** (objective, not paper-count): added
+  Day 16 (content-to-commerce intent / AIR), Day 17 (generative retrieval + semantic IDs /
+  OneRec/HSTU/PinRec — was a mention only), Day 20 (dedicated mixed-precision GPU — split from
+  overloaded old Day 17); old Day 15 (multimodal+I2I+AIR) was overloaded → split. Phase themes
+  unchanged; ranges revised P3→12–18, P4→19–23. Boss-fluency-only topics (Qwen3, long-context,
+  vLLM kernels, Gemma3) → reading radar + Day-23 briefing, no impl day. ROADMAP/STATE updated;
+  no competing roadmap created.
+- **Next:** commit; then **Day 10B — sparse-feedback + GPU-aware training run** (unchanged).
+
+## Day 10A — Backtest debugging harness (COMPLETE) — 2026-07-06
+- Implemented `src/bootcamp/debugging/`: `experiment_slices.py` (`PredictionRow`, slice
+  bucketers history/item_age/category/price/negative_source/exploration, `group_by_slice`)
+  and `backtest_report.py` (`safe_binary_auc` None-iff-undefined, `compute_slice_metrics`,
+  `compare_slice_metrics` candidate−baseline, `largest_auc_regressions`, deterministic
+  `diagnose_auc_regressions` heuristics, `render_backtest_report` markdown with top_k on both
+  tables). Global-vs-slice debugging (why global AUC hides segment regressions).
+- Reviewed all checklist items — correct. One flagged item: determinism-on-ties (set-union
+  key order + delta-only sort) — small proposed fix, not applied (manual-first). Report is
+  AUC-only for now.
+- Tests: `test_{experiment_slices,backtest_report}.py` → 49 pass; full suite **226 passed**.
+- Reviewed the two repo PDFs (study guide 37p + research brief 15p) as the depth standard;
+  used their paper map (LONGER/RankMixer/UG-Separation/LMN/LEMUR/ItemRAG/AIR/DataComp-LM/
+  DPO-DCPO-R1/vLLM-FlashInfer/DeepSeek-V3) to ground the roadmap.
+- **Roadmap:** expanded ROADMAP.md with an explicit day-by-day plan for **Days 10B–20**
+  (phase boundaries unchanged). STATE updated; structure-review proposals (debugging/→
+  evaluation/, experiment IO home) recorded as deferred decisions.
+- Docs: added `day10a_backtest_debugging_harness.md`.
+- **Next:** commit Day 10A; **Day 10B — sparse-feedback integration + GPU-aware training run**.
+
 ## Day 9 — Negative sampling, cold start & exploration (COMPLETE) — 2026-07-05
 - Implemented (pure-Python, deterministic, synthetic): `sampling/negative_sampling.py`
   (random & impression negatives w/ exclusion sets, with/without replacement; pointwise &

@@ -247,3 +247,7 @@ logs/
 *.key
 *.pem
 secrets.*
+
+# Local-only research reference PDFs (canonical study material, not committed)
+docs/llm_recsys_tiktok_shop_deep_study_guide.pdf
+docs/Latest LLM Research for TikTok Shop Recommendation Engineering.pdf

@@ -1,18 +1,23 @@
 # Bootcamp State
 
-_Last updated: 2026-07-05 (Day 9 closeout)._ Keep this short and current; it's the
+_Last updated: 2026-07-06 (Day 10A closeout)._ Keep this short and current; it's the
 snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 9 — Negative sampling, cold start & exploration (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/sampling/negative_sampling.py`,
-  `src/bootcamp/cold_start/baselines.py`, `src/bootcamp/reranking/exploration.py`,
-  `scripts/compare_negative_sampling.py`,
-  `tests/test_{negative_sampling,cold_start_baselines,exploration_reranking}.py`
-- **Next recommended step (per ROADMAP):** Days 10–11 — remaining Phase-2 foundations
-  (e.g. wire a random-vs-impression training comparison, or GPU/memory topics). *Do not
-  start until asked.*
+- **Day:** 10A — Backtest debugging harness (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/debugging/{experiment_slices,backtest_report}.py`,
+  `tests/test_{experiment_slices,backtest_report}.py`
+- **Next recommended step:** **Day 10B — sparse-feedback integration + GPU-aware training
+  run** (random-vs-impression negatives, Day-8 metrics, emit PredictionRows → Day-10A slice
+  report, cold-start fallback + exploration rerank, record CUDA memory). See ROADMAP
+  "Explicit day-by-day plan (Days 10B–23)". *Do not start until asked.*
+- **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
+  (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
+  Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
+  unchanged; ranges revised P3→12–18, P4→19–23. Boss-fluency-only topics (Qwen3, long-context,
+  vLLM kernels, Gemma3) → reading radar + Day-23 briefing, no impl day. See ROADMAP
+  "Coverage decision".
 - **Future direction (recorded, not in scope):** evolve into a single-GPU ML/recsys training
   playground platform after Day 9–11 — see ROADMAP "Future direction" + memory
   `platform-after-bootcamp`. Do not build until greenlit.
@@ -83,8 +88,20 @@ snapshot both assistants read first.
   properties; no positives sampled as negatives. Populated empty `reranking/__init__.py`.
   Tests: `test_{negative_sampling,cold_start_baselines,exploration_reranking}.py` (37).
   Day-9 doc: `docs/bootcamp/day9_negative_sampling_cold_start_exploration.md`.
+- **Day 10A (complete):** `src/bootcamp/debugging/` backtest debugging harness —
+  `experiment_slices.py` (`PredictionRow`, slice bucketers, `group_by_slice`) and
+  `backtest_report.py` (`safe_binary_auc`, `compute_slice_metrics`, `compare_slice_metrics`
+  candidate−baseline, `largest_auc_regressions`, deterministic `diagnose_auc_regressions`,
+  `render_backtest_report`). Reviewed correct; global-vs-slice debugging. Tests:
+  `test_{experiment_slices,backtest_report}.py` (49). Day-10A doc added.
+- **Day 10A follow-up (applied):** determinism-on-ties fix in `backtest_report.py`
+  (`compare_slice_metrics` builds from a **sorted** key union; `largest_auc_regressions`,
+  `diagnose_auc_regressions`, and the report sort by `(auc_delta, slice_key)`) + 2 new
+  tie-order tests. The two reference PDFs are now **git-ignored** (local study only, never
+  committed/tracked).
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **177 passed**.
+  installed editable; `pytest` → **228 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
 1. **Two source trees.** `src/bootcamp/` (canonical) **and** `src/recsys/` (Day-1 warmup).
@@ -97,6 +114,16 @@ snapshot both assistants read first.
 3. **Superseded plan.** `docs/20_day_plan.md` (original scaffold roadmap) **does not match**
    the synchronized 4-phase roadmap. [ROADMAP.md](ROADMAP.md) is now canonical; decide
    whether to delete or annotate the old file.
+4. **`debugging/` naming (proposal, deferred).** `src/bootcamp/debugging/` reads
+   analysis/evaluation-shaped. Proposed post-bootcamp home: `evaluation/` (metrics + slicing +
+   reporting) or `analysis/`. **Do not move now** — many imports (`bootcamp.debugging.*`) and
+   it's mid-phase. Revisit at Day 11 structure review / post-bootcamp.
+5. **Empty `debugging/__init__.py` (deferred).** Siblings export their public API; left empty
+   intentionally until the `debugging/`→`evaluation/` naming decision (4) is made, to avoid
+   locking exports to a name that may change.
+6. **Experiment IO location (proposal).** Day-10B/11 run-folder IO should live in one place —
+   proposed `src/bootcamp/experiment/` (run(), config, run-folder writers) with artifacts
+   under `outputs/<run_id>/`. Decide at Day 11.
 
 ## Day-3 review findings
 - ✅ Architecture correct: pre-norm blocks, residuals, causal default, no position
@@ -124,6 +151,10 @@ snapshot both assistants read first.
    `test_sequence_dataset.py` — naming is inconsistent; consider a rename pass.
 - ⬜ `sample_action` uses unnormalized threshold probs; `popularity` weight is weak — fine
    for synthetic signal, revisit if metrics need a sharper funnel.
+- ✅ **Day-10A determinism-on-ties** — fixed (sorted key union + `(auc_delta, slice_key)` sort
+   in `largest_auc_regressions`/`diagnose_auc_regressions`/report); 2 tie-order tests added.
+- ⬜ **Day-10A report scope:** slice report is **AUC-only**; add uAUC/NDCG/ECE per slice +
+   significance/bootstrap in Day 10B/11.
 - ⬜ **Day-7 synthetic-ecommerce funnel test missing.** Only the deterministic hand-written
    `test_day7_funnel.py` exists; no test drives the funnel from `generate()`/`EcommerceConfig`.
 - ⬜ Day-7 retrieval is brute-force (`user_emb @ all_item_emb.T`), no ANN; new package
