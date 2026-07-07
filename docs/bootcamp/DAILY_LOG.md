@@ -4,6 +4,23 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 11 — Experiment workflow consolidation + Phase 2 closeout (COMPLETE) — 2026-07-08
+- Added `src/bootcamp/experiment/`: `config.py` (stdlib-JSON strict validation, torch-free),
+  `pipeline.py` (Day-10B logic **promoted** from the script, behavior preserved),
+  `run_folder.py` (write/read `config/metrics/slice_metrics/eval_report[/predictions.jsonl]`),
+  `runner.py` (`run_experiment`), `compare.py` (candidate−baseline, read-only). Scripts
+  `run_day11_experiment.py` + `compare_runs.py`; `configs/day11_{random,impression}.json`.
+  Day-10B script reduced to a thin wrapper; slice registry added to `debugging/experiment_slices.py`.
+- Tests: `test_{experiment_config,run_folder,compare_runs,experiment_reproducibility}.py` →
+  22 pass; full suite **250 passed**. CLI smoke produced two complete run folders +
+  `compare_report.md`. `outputs/` git-ignored; `configs/` tracked.
+- Deferred (honest): shared held-out eval (manual-first), Hydra/OmegaConf, checkpoints/loss-curve/
+  gpu-profile artifacts, dashboard/server/queue/registry, real dataset ingestion, `debugging/`
+  rename. JSON is the schema prototype for the future platform's config engine.
+- **This closes Phase 2 (Days 6–11).** Docs: added `day11_experiment_workflow_phase2_closeout.md`;
+  updated STATE (Phase 2 complete).
+- **Next:** commit; then **Day 12 — BERT4Rec masked-item (Cloze)** begins Phase 3.
+
 ## Planning update — future platform direction recorded — 2026-07-04
 - Recorded (docs only, no code) the long-term direction: after the learning phase matures
   (~post Day 9–11), evolve the repo into a compact single-GPU ML/recsys training playground

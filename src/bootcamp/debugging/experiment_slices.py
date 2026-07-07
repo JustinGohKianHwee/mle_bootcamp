@@ -131,5 +131,18 @@ def group_by_slice(
         bucket = key_fn(row)
         formatted_key = f"{slice_name}={bucket}"
         grouped_data[formatted_key].append(row)
-    
+
     return dict(grouped_data)
+
+
+# Canonical slice registry: name -> key_fn. Single source of truth shared by the
+# experiment config (validation) and pipeline (grouping). Torch-free.
+SLICE_KEY_FNS: dict[str, SliceKeyFn] = {
+    "history": history_bucket,
+    "item_age": item_age_bucket,
+    "negative_source": negative_source_bucket,
+    "category": category_bucket,
+    "price": price_bucket,
+}
+
+KNOWN_SLICES: tuple[str, ...] = tuple(SLICE_KEY_FNS)

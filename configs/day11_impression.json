@@ -1,0 +1,36 @@
+{
+  "run_id": "day11_impression",
+  "seed": 42,
+  "device": "auto",
+  "data": {
+    "n_users": 512,
+    "n_items": 1000,
+    "n_categories": 20,
+    "n_brands": 50,
+    "n_price_buckets": 10,
+    "avg_events_per_user": 30
+  },
+  "model": {
+    "type": "ranker_mlp",
+    "embedding_dim": 32,
+    "hidden_dim": 64,
+    "dropout": 0.0
+  },
+  "sampler": {
+    "negative_source": "impression",
+    "num_negatives_per_positive": 3
+  },
+  "train": {
+    "epochs": 3,
+    "batch_size": 512,
+    "lr": 0.001
+  },
+  "eval": {
+    "slices": ["history", "item_age", "negative_source", "category", "price"],
+    "regression_top_k": 10,
+    "write_predictions": true
+  },
+  "output": {
+    "dir": "outputs"
+  }
+}

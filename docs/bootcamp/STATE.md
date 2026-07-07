@@ -1,16 +1,17 @@
 # Bootcamp State
 
-_Last updated: 2026-07-06 (Day 10A closeout)._ Keep this short and current; it's the
-snapshot both assistants read first.
+_Last updated: 2026-07-08 (Day 11 closeout — Phase 2 complete)._ Keep this short and current;
+it's the snapshot both assistants read first.
 
 ## Current position
-- **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 10B — Sparse-feedback integration + GPU-aware training run (**complete; ready to commit**)
-- **Active files:** `scripts/run_day10b_sparse_feedback.py`,
-  `docs/bootcamp/day10b_sparse_feedback_gpu_training.md`
-- **Next recommended step:** **Day 11 — Experiment workflow consolidation + Phase 2 closeout**
-  (run folders `outputs/<run_id>/{config,metrics,slice_metrics,eval_report}`, `compare_runs.py`).
-  See ROADMAP "Explicit day-by-day plan (Days 10B–23)". *Do not start until asked.*
+- **Phase:** 2 — Recommender-system foundations (Days 6–11) — **COMPLETE**
+- **Day:** 11 — Experiment workflow consolidation + Phase 2 closeout (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/experiment/{config,pipeline,run_folder,runner,compare}.py`,
+  `scripts/{run_day11_experiment,compare_runs}.py`, `configs/day11_{random,impression}.json`,
+  `docs/bootcamp/day11_experiment_workflow_phase2_closeout.md`
+- **Next recommended step (per ROADMAP):** **Day 12 — BERT4Rec masked-item (Cloze) sequence
+  model** (implement `MaskedItemDataset` + Cloze head; bidirectional vs causal). Begins Phase 3
+  (Days 12–18). *Do not start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -106,8 +107,17 @@ snapshot both assistants read first.
   `diagnose_auc_regressions`, and the report sort by `(auc_delta, slice_key)`) + 2 new
   tie-order tests. The two reference PDFs are now **git-ignored** (local study only, never
   committed/tracked).
+- **Day 11 (complete — closes Phase 2):** config-driven experiment workflow under
+  `src/bootcamp/experiment/` — `config.py` (stdlib-JSON, strict validation, torch-free),
+  `pipeline.py` (Day-10B logic **promoted** from the script; behavior preserved),
+  `run_folder.py` (write/read `config/metrics/slice_metrics/eval_report[/predictions.jsonl]`),
+  `runner.py` (`run_experiment`), `compare.py` (candidate−baseline, read-only). Scripts
+  `run_day11_experiment.py` + `compare_runs.py`; `configs/day11_{random,impression}.json`.
+  Day-10B script reduced to a thin wrapper; slice registry added to `debugging/experiment_slices.py`.
+  Tests: `test_{experiment_config,run_folder,compare_runs,experiment_reproducibility}.py` (22).
+  Day-11 doc added. Outputs git-ignored; `configs/` tracked.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **228 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **250 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
@@ -162,10 +172,16 @@ snapshot both assistants read first.
    in `largest_auc_regressions`/`diagnose_auc_regressions`/report); 2 tie-order tests added.
 - ⬜ **Day-10A report scope:** slice report is **AUC-only**; add uAUC/NDCG/ECE per slice +
    significance/bootstrap in Day 11.
-- ⬜ **Day-10B shared held-out eval (top Day-11 item):** current run evaluates each model
-   in-sample on its own dataset; Day 11 must train on random vs impression but evaluate both on
-   one fixed held-out set. Also: emit `metrics.json` + `slice_metrics.json` + run-folder;
-   uAUC-per-slice.
+- ✅ **Run-folder workflow + metrics/slice_metrics JSON** — done Day 11
+   (`src/bootcamp/experiment/`, config-driven, `compare_runs`).
+- ⬜ **Shared held-out eval (deferred, manual-first):** runs still evaluate **in-sample**
+   (Day-10B behavior); a fixed shared held-out set to make random-vs-impression apples-to-apples
+   is the top deferred modeling fix. The `predictions.jsonl` seam is designed to receive it.
+- ⬜ **Config engine:** JSON is the Day-11 schema prototype; Hydra/OmegaConf is a future
+   platform decision, not adopted yet.
+- ⬜ **Run artifacts:** `checkpoints/`, `loss_curve.csv`, `gpu_profile.json` reserved but not
+   written (future platform).
+- ⬜ **`debugging/` → `evaluation/` rename** deferred (naming only; not moved).
 - ⬜ **Day-10B style nits (flagged, not fixed):** `POSITIVE_ACTIONS` defined inside the first
    loop (hoist to a module constant); `get_item_age_days` nested-fn indentation; missing type
    hints on `build_examples_for_negative_source`.
