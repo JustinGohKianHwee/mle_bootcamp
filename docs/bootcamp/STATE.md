@@ -5,13 +5,12 @@ snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 2 — Recommender-system foundations (Days 6–11) — **in progress**
-- **Day:** 10A — Backtest debugging harness (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/debugging/{experiment_slices,backtest_report}.py`,
-  `tests/test_{experiment_slices,backtest_report}.py`
-- **Next recommended step:** **Day 10B — sparse-feedback integration + GPU-aware training
-  run** (random-vs-impression negatives, Day-8 metrics, emit PredictionRows → Day-10A slice
-  report, cold-start fallback + exploration rerank, record CUDA memory). See ROADMAP
-  "Explicit day-by-day plan (Days 10B–23)". *Do not start until asked.*
+- **Day:** 10B — Sparse-feedback integration + GPU-aware training run (**complete; ready to commit**)
+- **Active files:** `scripts/run_day10b_sparse_feedback.py`,
+  `docs/bootcamp/day10b_sparse_feedback_gpu_training.md`
+- **Next recommended step:** **Day 11 — Experiment workflow consolidation + Phase 2 closeout**
+  (run folders `outputs/<run_id>/{config,metrics,slice_metrics,eval_report}`, `compare_runs.py`).
+  See ROADMAP "Explicit day-by-day plan (Days 10B–23)". *Do not start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -94,6 +93,14 @@ snapshot both assistants read first.
   candidate−baseline, `largest_auc_regressions`, deterministic `diagnose_auc_regressions`,
   `render_backtest_report`). Reviewed correct; global-vs-slice debugging. Tests:
   `test_{experiment_slices,backtest_report}.py` (49). Day-10A doc added.
+- **Day 10B (complete):** `scripts/run_day10b_sparse_feedback.py` — trains `RankerMLP` twice
+  (random vs impression negatives) via Day-9 samplers, evaluates with Day-8 AUC/GAUC, emits
+  Day-10A `PredictionRow` slice report, records CUDA memory + wall-clock. Observed: impression
+  negatives beat random globally (AUC 0.833→0.870, GAUC 0.816→0.851) but regress some
+  category/price slices; ~20 MB CUDA. Reviewed — no leakage/sampling bugs (metadata is
+  slice-only, not model features). **Key limitation: in-sample eval** (each model scored on its
+  own train set) → Day-11 needs a shared held-out set. Outputs git-ignored (`outputs/*`).
+  Day-10B doc added.
 - **Day 10A follow-up (applied):** determinism-on-ties fix in `backtest_report.py`
   (`compare_slice_metrics` builds from a **sorted** key union; `largest_auc_regressions`,
   `diagnose_auc_regressions`, and the report sort by `(auc_delta, slice_key)`) + 2 new
@@ -154,7 +161,14 @@ snapshot both assistants read first.
 - ✅ **Day-10A determinism-on-ties** — fixed (sorted key union + `(auc_delta, slice_key)` sort
    in `largest_auc_regressions`/`diagnose_auc_regressions`/report); 2 tie-order tests added.
 - ⬜ **Day-10A report scope:** slice report is **AUC-only**; add uAUC/NDCG/ECE per slice +
-   significance/bootstrap in Day 10B/11.
+   significance/bootstrap in Day 11.
+- ⬜ **Day-10B shared held-out eval (top Day-11 item):** current run evaluates each model
+   in-sample on its own dataset; Day 11 must train on random vs impression but evaluate both on
+   one fixed held-out set. Also: emit `metrics.json` + `slice_metrics.json` + run-folder;
+   uAUC-per-slice.
+- ⬜ **Day-10B style nits (flagged, not fixed):** `POSITIVE_ACTIONS` defined inside the first
+   loop (hoist to a module constant); `get_item_age_days` nested-fn indentation; missing type
+   hints on `build_examples_for_negative_source`.
 - ⬜ **Day-7 synthetic-ecommerce funnel test missing.** Only the deterministic hand-written
    `test_day7_funnel.py` exists; no test drives the funnel from `generate()`/`EcommerceConfig`.
 - ⬜ Day-7 retrieval is brute-force (`user_emb @ all_item_emb.T`), no ANN; new package

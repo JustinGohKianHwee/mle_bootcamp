@@ -17,6 +17,23 @@ Append one entry per working session. Newest at top. Keep entries terse.
 - Files: ROADMAP.md (new "Future direction" section, canonical preserved), ASSISTANT_PROTOCOL.md
   (Claude-usage principle), STATE.md (one-line pointer). No competing roadmap created.
 
+## Day 10B — Sparse-feedback integration + GPU-aware training run (COMPLETE) — 2026-07-07
+- Filled the manual-first cores of `scripts/run_day10b_sparse_feedback.py`
+  (`build_examples_for_negative_source`, `featurize_examples`): positives = click/cart/purchase;
+  random negatives (exclude user positives) vs impression negatives (impressed-but-not-positive,
+  shortage→skip); 5-id-tensor featurization; train RankerMLP; Day-8 AUC/GAUC; Day-10A slice
+  report; CUDA memory + wall-clock.
+- Reviewed: no leakage/sampling bugs — `user_history_length`/`item_age_days` are slice-only
+  metadata, not model features. Smoke-ran the full pipeline (tiny config) + full suite
+  **228 passed**. Outputs git-ignored (`outputs/*`) — nothing generated is committed.
+- Observed (default cfg, RTX 5070 Ti): impression negatives beat random globally
+  (AUC 0.833→0.870, GAUC 0.816→0.851) but regress some category/price slices; ~20 MB CUDA.
+- **Key limitation:** in-sample eval (each model scored on its own dataset). Deferred to Day 11:
+  shared held-out eval set, metrics.json/slice_metrics.json, run-folder workflow, uAUC-per-slice.
+- Minor style nits flagged (not rewritten — manual-first). Docs: added
+  `day10b_sparse_feedback_gpu_training.md`; updated STATE.
+- **Next:** commit; then **Day 11 — Experiment workflow consolidation + Phase 2 closeout** (not started).
+
 ## Day 10A follow-up + roadmap coverage review — 2026-07-06
 - **Determinism fix (applied):** `backtest_report.py` now builds `compare_slice_metrics` from
   a **sorted** key union and sorts `largest_auc_regressions`/`diagnose_auc_regressions`/report
