@@ -4,6 +4,27 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 12 — BERT4Rec masked-item (Cloze) sequence model (COMPLETE, Phase 3 begins) — 2026-07-09
+- Implemented: `MaskedItemDataset` (left-pad, deterministic per-index masking via
+  `random.Random(seed+idx)`, ≥1 masked guaranteed, MASK=`num_items+1`, labels=−100 elsewhere,
+  strong `_validate_example` invariants), `masked_item_loss` (CE `ignore_index=−100`, ≥1
+  supervised), `transformer.py` padding attention mask (`padding_attention_mask`,
+  `TransformerEncoderBlock`/`SequentialTransformerRecommender` accept masks + zero PAD hidden
+  states), `BERT4Rec` (bidirectional `causal=False`, derives attn mask, MASK positions keep
+  `attention_mask=1`).
+- Reviewed against the full Day-12 checklist — **no correctness bugs**. Verified: PAD keys
+  blocked only for real queries → **left-padded causal is NaN-safe** (`[0,0,0,1,1]` test finite);
+  loss only supervises masked positions; MASK ≠ attention-masked. Files reviewed:
+  `sequence_dataset.py`, `losses.py`, `transformer.py`, `bert4rec.py` + 5 test files.
+- Tests: `test_{masked_item_dataset,masked_item_loss,bert4rec,transformer_padding_mask,
+  bert4rec_training_smoke}.py` → 52 pass; full suite **302 passed**.
+- Known simplifications (documented): 100% MASK (no 80/10/10), deterministic per-index masking,
+  synthetic smoke test only (no HitRate@K/NDCG@K yet).
+- Docs: added `day12_bert4rec_masked_item.md` with lesson-notes/misconceptions (A–G:
+  BERT4Rec-vs-SASRec, MASK-vs-attention-mask, additive mask, PAD zeroing, NaN, left-vs-right pad,
+  smoke-test meaning). Updated STATE.
+- **Next:** commit; then **Day 13 — BST features + LONGER long history** (not started).
+
 ## Day 11 — Experiment workflow consolidation + Phase 2 closeout (COMPLETE) — 2026-07-08
 - Added `src/bootcamp/experiment/`: `config.py` (stdlib-JSON strict validation, torch-free),
   `pipeline.py` (Day-10B logic **promoted** from the script, behavior preserved),

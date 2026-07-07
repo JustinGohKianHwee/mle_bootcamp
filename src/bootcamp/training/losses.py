@@ -73,3 +73,48 @@ def next_item_loss(
         target_ids.reshape(batch_size*seq_len),
         ignore_index=pad_id
     )
+
+def masked_item_loss(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    ignore_index: int = -100,
+) -> torch.Tensor:
+    """
+    Cross-entropy loss for BERT4Rec masked-item prediction.
+
+    Args:
+        logits: (B, T, V)
+        labels: (B, T), where ignored positions equal ignore_index
+
+    Returns:
+        scalar loss
+    """
+    if logits.ndim != 3:
+        raise ValueError(f"logits must have shape (B, T, V), got {tuple(logits.shape)}")
+    if labels.ndim != 2:
+        raise ValueError(f"labels must have shape (B, T), got {tuple(labels.shape)}")
+
+    batch_size, seq_len, vocab_size = logits.shape
+
+    if labels.shape != (batch_size, seq_len):
+        raise ValueError(
+            f"labels shape {tuple(labels.shape)} incompatible with logits "
+            f"{tuple(logits.shape)}"
+        )
+    if vocab_size <= 1:
+        raise ValueError(f"vocab_size must be > 1, got {vocab_size}")
+    if not torch.is_floating_point(logits):
+        raise TypeError(f"logits must be floating point, got {logits.dtype}")
+    if labels.dtype != torch.long:
+        raise TypeError(f"labels must be torch.long, got {labels.dtype}")
+
+    supervised = labels != ignore_index
+    if not bool(supervised.any()):
+        raise ValueError("at least one label must be supervised")
+    
+    return F.cross_entropy(
+        logits.reshape(batch_size*seq_len,vocab_size),
+        labels.reshape(batch_size*seq_len),
+        ignore_index=ignore_index
+    )

@@ -1,17 +1,19 @@
 # Bootcamp State
 
-_Last updated: 2026-07-08 (Day 11 closeout — Phase 2 complete)._ Keep this short and current;
+_Last updated: 2026-07-09 (Day 12 closeout)._ Keep this short and current;
 it's the snapshot both assistants read first.
 
 ## Current position
-- **Phase:** 2 — Recommender-system foundations (Days 6–11) — **COMPLETE**
-- **Day:** 11 — Experiment workflow consolidation + Phase 2 closeout (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/experiment/{config,pipeline,run_folder,runner,compare}.py`,
-  `scripts/{run_day11_experiment,compare_runs}.py`, `configs/day11_{random,impression}.json`,
-  `docs/bootcamp/day11_experiment_workflow_phase2_closeout.md`
-- **Next recommended step (per ROADMAP):** **Day 12 — BERT4Rec masked-item (Cloze) sequence
-  model** (implement `MaskedItemDataset` + Cloze head; bidirectional vs causal). Begins Phase 3
-  (Days 12–18). *Do not start until asked.*
+- **Phase:** 3 — Sequential / transformer-based + LLM-semantic recommendation (Days 12–18) — **in progress**
+- **Day:** 12 — BERT4Rec masked-item (Cloze) sequence model (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/models/bert4rec.py`, `src/bootcamp/models/transformer.py`
+  (padding mask), `src/bootcamp/data/sequence_dataset.py` (`MaskedItemDataset`),
+  `src/bootcamp/training/losses.py` (`masked_item_loss`),
+  `tests/test_{masked_item_dataset,masked_item_loss,bert4rec,transformer_padding_mask,bert4rec_training_smoke}.py`,
+  `docs/bootcamp/day12_bert4rec_masked_item.md`
+- **Next recommended step (per ROADMAP):** **Day 13 — BST-style rich features + LONGER-style
+  long history** (feature fusion + long-sequence/truncation, `history=heavy` slice). *Do not
+  start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -116,8 +118,17 @@ it's the snapshot both assistants read first.
   Day-10B script reduced to a thin wrapper; slice registry added to `debugging/experiment_slices.py`.
   Tests: `test_{experiment_config,run_folder,compare_runs,experiment_reproducibility}.py` (22).
   Day-11 doc added. Outputs git-ignored; `configs/` tracked.
+- **Day 12 (complete — starts Phase 3):** BERT4Rec masked-item (Cloze). `MaskedItemDataset`
+  (left-pad, deterministic per-index masking, ≥1 masked, MASK=`num_items+1`, labels=−100 else,
+  strong invariants), `masked_item_loss` (CE, `ignore_index=−100`, ≥1 supervised),
+  `transformer.py` padding attention mask (`padding_attention_mask` blocks PAD keys **only for
+  real queries** → left-padded causal is NaN-safe; PAD hidden states zeroed after attn/FFN/norm),
+  `BERT4Rec` (`causal=False`, derives attn mask, MASK positions keep `attention_mask=1`).
+  Reviewed — **no correctness bugs**; all Day-12 checklist items verified. Known simplifications:
+  100% MASK (no 80/10/10), deterministic per-index masking, synthetic smoke test only. Tests:
+  52 Day-12. Day-12 doc has lesson-notes/misconceptions (A–G).
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **250 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **302 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
