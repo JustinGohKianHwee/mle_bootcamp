@@ -1,19 +1,20 @@
 # Bootcamp State
 
-_Last updated: 2026-07-09 (Day 12 closeout)._ Keep this short and current;
+_Last updated: 2026-07-09 (Day 13 closeout)._ Keep this short and current;
 it's the snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 3 — Sequential / transformer-based + LLM-semantic recommendation (Days 12–18) — **in progress**
-- **Day:** 12 — BERT4Rec masked-item (Cloze) sequence model (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/models/bert4rec.py`, `src/bootcamp/models/transformer.py`
-  (padding mask), `src/bootcamp/data/sequence_dataset.py` (`MaskedItemDataset`),
-  `src/bootcamp/training/losses.py` (`masked_item_loss`),
-  `tests/test_{masked_item_dataset,masked_item_loss,bert4rec,transformer_padding_mask,bert4rec_training_smoke}.py`,
-  `docs/bootcamp/day12_bert4rec_masked_item.md`
-- **Next recommended step (per ROADMAP):** **Day 13 — BST-style rich features + LONGER-style
-  long history** (feature fusion + long-sequence/truncation, `history=heavy` slice). *Do not
-  start until asked.*
+- **Day:** 13 — BST rich-feature ranker + LONGER-style long-history compression (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/models/bst.py` (`RichHistoryRanker`),
+  `src/bootcamp/data/rich_sequence_dataset.py`, `src/bootcamp/data/long_history.py`,
+  `src/bootcamp/data/long_history_dataset.py` (`CompressedLongHistorySequenceDataset`),
+  `src/bootcamp/data/long_history_scenarios.py` (harder synthetic scenarios),
+  `scripts/run_day13_{bst_window_sweep,long_history_comparison}.py`,
+  `tests/test_{rich_sequence_dataset,bst,day13_bst_training_smoke,long_history,long_history_dataset,compressed_long_history_training_smoke,long_history_scenarios}.py`,
+  `docs/bootcamp/day13_bst_rich_features_long_history.md`
+- **Next recommended step (per ROADMAP):** **Day 14 — explicit user memory / Large Memory
+  Network (LMN)** concepts. *Do not start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -127,8 +128,28 @@ it's the snapshot both assistants read first.
   Reviewed — **no correctness bugs**; all Day-12 checklist items verified. Known simplifications:
   100% MASK (no 80/10/10), deterministic per-index masking, synthetic smoke test only. Tests:
   52 Day-12. Day-12 doc has lesson-notes/misconceptions (A–G).
+- **Day 13 (complete):** BST rich-feature fixed-history ranker + LONGER-style long-history
+  compression. `RichHistoryRanker` (`models/bst.py`): sums item/action/category/brand/price/pos
+  embeddings per behavior token, `causal=False` encoder **with padding mask passed in**, PAD
+  zeroed after emb-sum + final norm, **real-token-relative positions** (`cumsum(mask)-1`), masked
+  mean-pool, scores `concat[h, c, h*c]`. `RichBehaviorSequenceDataset` (fixed-history candidate
+  scoring, strict no-leakage, 5 aligned feature fields, left-pad PAD 0, label=click/cart/purchase).
+  `long_history.py` (split + count-based `compress_older_history`), `CompressedLongHistorySequence
+  Dataset` (one summary token + recent raw; special summary item/action ids; `max_seq_len=recent+1`).
+  Two standalone GPU benchmark scripts (fair: same log/split, seed-reset, seeded shuffle, CUDA
+  sync, peak alloc+reserved, safe AUC). **Reviewed — no correctness bugs**; fixed only plumbing
+  (duplicated nested dtype-validation loop + dead locals in `bst.py`). **Key findings:** on
+  durable-preference synthetic data `recent_only_64` wins quality/cost (raw 128/256/512 add no AUC,
+  raw 512 ~30× memory; compressed keeps memory low but is slower + slightly lower AUC because the
+  summary is recomputed in `__getitem__`). Added harder scenarios (`long_history_scenarios.py`,
+  `--scenario`): even with genuinely divergent older/recent signal (unit-tested), the variants
+  **do not separate** under the current **mean-pool** ranker (~0.73 ceiling; widening recent_only
+  to reach the L-phase barely moves it) → the bottleneck is **mean-pool washout + dominant-only
+  summary + candidate-position dilution**, not the generator. Tests: 89 Day-13 + 12 scenario.
+  Day-13 doc added (diagnosis, tables, honest plateau result, deferred: cache summaries, candidate
+  cross-attention pooling, richer summary).
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **302 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **403 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
@@ -200,3 +221,14 @@ it's the snapshot both assistants read first.
    `test_day7_funnel.py` exists; no test drives the funnel from `generate()`/`EcommerceConfig`.
 - ⬜ Day-7 retrieval is brute-force (`user_emb @ all_item_emb.T`), no ANN; new package
    `__init__.py` files are empty (cosmetic vs other subpackages' docstrings).
+- ⬜ **Day-13 mean-pool bottleneck (headline deferred).** `RichHistoryRanker` uses masked
+   **mean** pooling → older history / summary tokens get washed out; harder scenarios don't
+   separate. Fix = **candidate/target cross-attention** pooling (DIN/BST-style) instead of a
+   symmetric mean. Model change → deferred (manual-first).
+- ⬜ **Day-13 compressed summary recomputed in `__getitem__`** (dominates wall-clock). Precompute
+   & cache older summaries per (user, cutoff) offline.
+- ⬜ **Day-13 dominant-only summary** discards distribution — carry positive_rate / top-k
+   categories / time-decayed / diversity stats in the summary token.
+- ⬜ **Day-13 scenario flag only on the comparison script.** The window-sweep script still uses
+   the durable generator; could take `--scenario` + eval-filtering to long-history candidates.
+- ⬜ **Day-13 runs are standalone scripts**, not the Day-11 experiment CLI (intentional for now).

@@ -4,6 +4,37 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 13 — BST rich features + LONGER-style long history (COMPLETE) — 2026-07-09
+- Files: `models/bst.py` (`RichHistoryRanker`), `data/rich_sequence_dataset.py`,
+  `data/long_history.py`, `data/long_history_dataset.py` (`CompressedLongHistorySequenceDataset`),
+  `data/long_history_scenarios.py` (NEW — harder synthetic scenarios),
+  `scripts/run_day13_{bst_window_sweep,long_history_comparison}.py`.
+- Reviewed the manual-first modeling code against the full Day-13 checklist — **no correctness
+  bugs**. Verified: fixed-history candidate scoring (not next-item), strict no-leakage
+  (history ts < candidate ts), 5 aligned feature fields + left-pad PAD 0, label=click/cart/purchase,
+  truncate-to-recent; ranker passes `attention_mask` into blocks, zeroes PAD after emb-sum + final
+  norm, **real-token-relative positions** (`cumsum(mask)-1`), masked mean-pool, scores
+  `concat[h,c,h*c]`, candidate range-checked ≠PAD/≠summary; compressed dataset schema matches,
+  summary token is a real token with special item/action ids, `max_seq_len=recent+1`.
+- Fixes (plumbing only, not model math): removed a duplicated **nested** dtype-validation loop and
+  dead locals in `bst.py`.
+- Experiments (RTX 5070 Ti): recent-window sweep + real long-history sweep (E=700) + compressed-vs-raw.
+  **recent_only_64 wins quality/cost** on durable data — raw 128/256/512 add ~no AUC (raw 512 worse,
+  ~30× memory); compressed keeps memory low but is slower + slightly lower AUC (summary recomputed
+  in `__getitem__`). Noted `seq_len > events_per_user` = mostly PAD (memory stress test, not history).
+- **Harder generator (item 13):** diagnosed the default generator as too easy (single durable
+  preference → recent window already has full signal). Added `long_history_scenarios.py` with
+  `--scenario {durable_preference,older_preference_matters,recent_intent_shift,mixed_long_short,
+  sparse_recent}`; older region shows durable L, recent tail shows R (R grouped so it can't invert
+  to L). Generator invariants unit-tested. **But** under the current **mean-pool** ranker the
+  variants don't separate (~0.73 ceiling; widening recent_only to reach the L-phase barely moves it)
+  → bottleneck is mean-pool washout + dominant-only summary + candidate-position dilution, **not**
+  the generator. Reported honestly rather than tuning to a flip.
+- Tests: 89 Day-13 + 12 new `test_long_history_scenarios.py`; full suite **403 passed**.
+- Docs: added `day13_bst_rich_features_long_history.md`; updated STATE (Day 13 complete, deferred
+  items: candidate cross-attention pooling, cache summaries, richer summary).
+- **Next:** commit; then **Day 14 — user memory / Large Memory Network (LMN)** (not started).
+
 ## Day 12 — BERT4Rec masked-item (Cloze) sequence model (COMPLETE, Phase 3 begins) — 2026-07-09
 - Implemented: `MaskedItemDataset` (left-pad, deterministic per-index masking via
   `random.Random(seed+idx)`, ≥1 masked guaranteed, MASK=`num_items+1`, labels=−100 elsewhere,
