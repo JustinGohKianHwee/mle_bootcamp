@@ -4,6 +4,38 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 14 — Explicit user memory (LMN-style) (COMPLETE) — 2026-07-09
+- Implemented (manual-first, reviewed): `CandidateMemoryRead` (`models/user_memory.py`),
+  `UserMemoryRanker` (`models/user_memory_ranker.py`), `UserMemorySequenceDataset`
+  (`data/user_memory_dataset.py`). Recent history + older memory read by two candidate-conditioned
+  dot-product attentions; scorer over `[cand, recent, memory, cand*recent, cand*memory]`.
+- Reviewed against the Day-14 checklist — **no correctness bugs**. Verified: empty-memory NaN-safety
+  (`has_memory` gate → zero read), PAD-content irrelevance, ID normalization (item 1-based; cat/
+  brand/price +1; actions 1..4; candidate ≥1), candidate excluded from recent/memory, strict-before
+  leakage asserts (global-unique timestamps), per-user chronological split, AUC-on-logits +
+  BCEWithLogits (no double sigmoid), ablation zeroes only memory fields. Cosmetic nit noted:
+  unused `import math` in `user_memory.py` (not changed).
+- Tests: `pytest tests/test_user_memory{,_dataset,_ranker,_training_smoke}.py -q` → **51 pass**;
+  full suite **459 passed**.
+- Experiments (`scripts/day14_memory_ablation.py`, driven via reused functions):
+  - Seed stability (rec=4, mem=12, seeds 0–4): memory ON > OFF **every seed**; AUC ON mean 0.7575
+    vs OFF 0.7253 (mean Δ +0.032, range +0.005…+0.058); logit_Δ 0.63–0.81 (branch active).
+  - Memory-window sweep (rec=4, seeds 0/1): Δ grows with window — mem 4/8/12/24 → ~+0.018/+0.020/
+    +0.026/+0.045.
+  - Recent-window sweep (mem=12, seed0): Δ shrinks as recent grows — rec 2/4/8 → +0.036/+0.026/+0.020
+    (memory is complementary to recent).
+  - Larger data (256 users, avg 40): ON 0.7794 / OFF 0.7425 / Δ +0.037, stable.
+  - **Task-4 stronger baseline** (separately-trained no-memory model): fair AUC lift **+0.014**
+    (positive all 3 seeds) — smaller than input-ablation lift because the no-memory model compensates
+    via recent history. Honest memory contribution: real but modest.
+- Key lessons/misconceptions: embedding summation is over **learned vectors**, not raw IDs (3+3≠6);
+  5 field embeddings → **one D-dim token**; candidate attention = dot product vs each token; **AUC↑
+  while BCE mixed** (ranking vs calibration); input ablation proves the pathway is *active*, not that
+  it *beats* a trained no-memory model (hence §8e).
+- Caveats/deferred: low-memory/cold-start slice empty under chronological eval (heavy-history regime
+  only); memory = raw older events, not learned/compressed slots; user-keyed memory caching → Day 21.
+- **Next:** commit; then **Day 15 — multimodal + I2I cold-start features** (not started).
+
 ## Planning — OneTrans north-star re-anchoring (docs/planning only) — 2026-07-09
 - Topic: adopt **OneTrans** (ByteDance unified feature-interaction + sequence-modeling ranker) as
   the personally/team-relevant **north-star** for the rest of the bootcamp.

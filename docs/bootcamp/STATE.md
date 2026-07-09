@@ -20,16 +20,15 @@ it's the snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 3 — Sequential / transformer-based + LLM-semantic recommendation (Days 12–18) — **in progress**
-- **Day:** 13 — BST rich-feature ranker + LONGER-style long-history compression (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/models/bst.py` (`RichHistoryRanker`),
-  `src/bootcamp/data/rich_sequence_dataset.py`, `src/bootcamp/data/long_history.py`,
-  `src/bootcamp/data/long_history_dataset.py` (`CompressedLongHistorySequenceDataset`),
-  `src/bootcamp/data/long_history_scenarios.py` (harder synthetic scenarios),
-  `scripts/run_day13_{bst_window_sweep,long_history_comparison}.py`,
-  `tests/test_{rich_sequence_dataset,bst,day13_bst_training_smoke,long_history,long_history_dataset,compressed_long_history_training_smoke,long_history_scenarios}.py`,
-  `docs/bootcamp/day13_bst_rich_features_long_history.md`
-- **Next recommended step (per ROADMAP):** **Day 14 — explicit user memory / Large Memory
-  Network (LMN)** concepts. *Do not start until asked.*
+- **Day:** 14 — explicit user memory (Large Memory Network-style) (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/models/user_memory.py` (`CandidateMemoryRead`),
+  `src/bootcamp/models/user_memory_ranker.py` (`UserMemoryRanker`),
+  `src/bootcamp/data/user_memory_dataset.py` (`UserMemorySequenceDataset`),
+  `scripts/day14_memory_ablation.py`,
+  `tests/test_user_memory{,_dataset,_ranker,_training_smoke}.py`,
+  `docs/bootcamp/day14_user_memory.md`
+- **Next recommended step (per ROADMAP):** **Day 15 — multimodal + item-item (I2I) cold-start
+  features** (LEMUR / ItemRAG / LLM-I2I). *Do not start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -167,8 +166,23 @@ it's the snapshot both assistants read first.
   attention rescues the summary token) at ~1/12 the memory of raw_256 (25 vs 300 MB). Residual
   compressed<raw gap = dominant-only summary loss. Tests: 89 Day-13 + 12 scenario + 5
   candidate-attention (`test_bst.py`). Day-13 doc has full tables (§8b).
+- **Day 14 (complete):** explicit user memory (LMN-style). `UserMemoryRanker` splits each behavior
+  event into 5 summed field embeddings (item/action/category/brand/price, `padding_idx=0`), reads
+  **recent history** and **older memory** with two candidate-conditioned dot-product attentions
+  (`CandidateMemoryRead` + `candidate_attention_pool`), and scores `concat[cand, recent, memory,
+  cand*recent, cand*memory]` → BCEWithLogits. `UserMemorySequenceDataset`: recent = last
+  `recent_window` past events, memory = older events (cap `memory_window`), candidate excluded,
+  strict-before asserted, category/brand/price shifted +1 (item already 1-based, actions 1..4).
+  **Reviewed — no correctness bugs**; empty-memory NaN-safe (`has_memory` gate → zero read), PAD
+  content provably ignored, per-user chronological split (no future leakage), AUC on logits +
+  BCE-on-logits (no double sigmoid). Ablation (`scripts/day14_memory_ablation.py`): memory ON > OFF
+  in **all 14 sweep runs**; lift ↑ with memory_window, ↓ with recent_window; larger data stable.
+  **Stronger separately-trained no-memory baseline** (fair): mean AUC lift **+0.014** (positive all
+  3 seeds) — smaller than the input-ablation lift (~+0.020–0.032) because a no-memory model
+  compensates via recent history. Low-memory slice empty (chronological eval → heavy-history regime
+  only). Tests: 51 Day-14. Day-14 doc added (tables, AUC-vs-BCE, misconceptions, OneTrans mapping).
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **408 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **459 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
