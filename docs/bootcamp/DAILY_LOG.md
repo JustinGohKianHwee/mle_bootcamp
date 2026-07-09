@@ -4,6 +4,43 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Planning — OneTrans north-star re-anchoring (docs/planning only) — 2026-07-09
+- Topic: adopt **OneTrans** (ByteDance unified feature-interaction + sequence-modeling ranker) as
+  the personally/team-relevant **north-star** for the rest of the bootcamp.
+- **Docs/planning only — no foundational code rewritten, no refactor, no OneTrans implementation.**
+- Recommendation (independent, challenged the "A or B" lean → landed on **B**): **light
+  restructuring**, not a pure mapping overlay and not a OneTrans-only sprint. Roadmap **preserved**;
+  a restructuring **proposal** added (re-anchor Days 14/19/21/23 + a sequence-feature cross-
+  interaction through-line). Rationale: roadmap is already OneTrans-shaped; the only gap is that
+  OneTrans's thesis is *unification* while the plan keeps sequence vs feature-interaction as
+  separate days (the pooled-vector pipeline OneTrans replaces).
+- Files: **new** `docs/papers/onetrans_master_note.md` (why-it-matters, architecture + systems +
+  eval mental models, debugging checklist, mapping table, team questions, explicit TODOs);
+  ROADMAP.md ("OneTrans north-star framing" + proposal); STATE.md (north-star note);
+  DAY_TEMPLATE.md ("OneTrans mapping" section); this log.
+- Discipline: OneTrans architecture specifics not publicly confirmed are marked **TODO: verify
+  with paper/team** — no invented internals, no private internship/team details.
+- **Next:** repo owner reviews the recommendation; if Option B approved, apply the 4 day-
+  description edits. Otherwise bootcamp continues unchanged at **Day 14 — LMN**.
+
+## Day 13 follow-up — candidate-attention pooling exhibits the LONGER benefit — 2026-07-09
+- Motivation: the harder scenarios didn't separate under mean-pool. Hypothesis (from Day-13
+  closeout): mean-pool washout + candidate-position dilution, not the generator.
+- Model change (authorized): added opt-in **candidate/target cross-attention** pooling to
+  `RichHistoryRanker` (`pooling="candidate_attention"`, `candidate_attention_pool`; DIN/BST-style —
+  candidate embedding is the attention query over history tokens). Mean-pool stays the default.
+  Script change: `--pooling` + `--min-eval-history N` (focus eval on long-history candidates).
+- Result (`older_preference_matters`, 48 users × 400 events, recent_phase_len=120, raw=256,
+  min_eval_history=320, epochs=6): `recent_only_32` ≈ **chance 0.505** both ways (blind to older L);
+  `raw_256` 0.600 (mean) → **0.620** (attn); **compressed_32 0.512 → 0.577** — candidate attention
+  rescues the single summary token, capturing most of raw_256's lift at **~1/12 the memory**
+  (25 vs 300 MB). Residual compressed<raw = dominant-only summary loss.
+- Tests: +5 candidate-attention tests in `test_bst.py` (invalid pooling, forward shape + finite
+  grad, convex-over-real-tokens, PAD-content irrelevance, candidate-dependence). Full suite
+  **408 passed**.
+- Docs: added §8b to `day13_...md` (tables + analysis); updated §10/§11/§13/§14, STATE, this log.
+- **Next:** commit; then **Day 14 — user memory / LMN**.
+
 ## Day 13 — BST rich features + LONGER-style long history (COMPLETE) — 2026-07-09
 - Files: `models/bst.py` (`RichHistoryRanker`), `data/rich_sequence_dataset.py`,
   `data/long_history.py`, `data/long_history_dataset.py` (`CompressedLongHistorySequenceDataset`),

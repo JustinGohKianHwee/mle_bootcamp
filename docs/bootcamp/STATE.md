@@ -3,6 +3,21 @@
 _Last updated: 2026-07-09 (Day 13 closeout)._ Keep this short and current;
 it's the snapshot both assistants read first.
 
+## ⭐ North-star: OneTrans (added 2026-07-09)
+- **OneTrans** ("Unified Feature Interaction and Sequence Modeling with One Transformer in
+  Industrial Recommender", ByteDance) is now the **highest-priority personal/team-relevant
+  paper/model** (internship + expected FT team). Master note:
+  [../papers/onetrans_master_note.md](../papers/onetrans_master_note.md).
+- **The next bootcamp step is unchanged** (still Day 14 — LMN) unless [ROADMAP.md](ROADMAP.md) is
+  explicitly adjusted. Remaining work should be **interpreted through OneTrans relevance** (each
+  day now carries a "OneTrans mapping" — see [DAY_TEMPLATE.md](DAY_TEMPLATE.md)).
+- **No major refactor and no full OneTrans implementation are requested yet.** Recommendation on
+  record: **light restructuring (Option B)** — preserve the track, re-anchor Days 14/19/21/23 and
+  add a sequence-feature cross-interaction through-line (proposal in ROADMAP "OneTrans north-star
+  framing"; not yet applied to per-day descriptions).
+- OneTrans architecture specifics not publicly confirmed are marked **TODO: verify with
+  paper/team** in the note — do not invent internals.
+
 ## Current position
 - **Phase:** 3 — Sequential / transformer-based + LLM-semantic recommendation (Days 12–18) — **in progress**
 - **Day:** 13 — BST rich-feature ranker + LONGER-style long-history compression (**complete; ready to commit**)
@@ -142,14 +157,18 @@ it's the snapshot both assistants read first.
   durable-preference synthetic data `recent_only_64` wins quality/cost (raw 128/256/512 add no AUC,
   raw 512 ~30× memory; compressed keeps memory low but is slower + slightly lower AUC because the
   summary is recomputed in `__getitem__`). Added harder scenarios (`long_history_scenarios.py`,
-  `--scenario`): even with genuinely divergent older/recent signal (unit-tested), the variants
-  **do not separate** under the current **mean-pool** ranker (~0.73 ceiling; widening recent_only
-  to reach the L-phase barely moves it) → the bottleneck is **mean-pool washout + dominant-only
-  summary + candidate-position dilution**, not the generator. Tests: 89 Day-13 + 12 scenario.
-  Day-13 doc added (diagnosis, tables, honest plateau result, deferred: cache summaries, candidate
-  cross-attention pooling, richer summary).
+  `--scenario`): with genuinely divergent older/recent signal (unit-tested), the variants first
+  **did not separate** under mean-pool (~0.73 ceiling) → bottleneck diagnosed as **mean-pool
+  washout + dominant-only summary + candidate-position dilution**, not the generator.
+  **Resolved — LONGER benefit exhibited:** added opt-in **candidate cross-attention pooling**
+  (`RichHistoryRanker(pooling="candidate_attention")`, DIN/BST-style; mean-pool still default) +
+  `--min-eval-history` eval-filter. On `older_preference_matters` (hard candidates): `recent_only`
+  ≈ chance (0.505) both ways; `raw_256` 0.600→**0.620**; **compressed 0.512→0.577** (candidate
+  attention rescues the summary token) at ~1/12 the memory of raw_256 (25 vs 300 MB). Residual
+  compressed<raw gap = dominant-only summary loss. Tests: 89 Day-13 + 12 scenario + 5
+  candidate-attention (`test_bst.py`). Day-13 doc has full tables (§8b).
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **403 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **408 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed
@@ -221,10 +240,10 @@ it's the snapshot both assistants read first.
    `test_day7_funnel.py` exists; no test drives the funnel from `generate()`/`EcommerceConfig`.
 - ⬜ Day-7 retrieval is brute-force (`user_emb @ all_item_emb.T`), no ANN; new package
    `__init__.py` files are empty (cosmetic vs other subpackages' docstrings).
-- ⬜ **Day-13 mean-pool bottleneck (headline deferred).** `RichHistoryRanker` uses masked
-   **mean** pooling → older history / summary tokens get washed out; harder scenarios don't
-   separate. Fix = **candidate/target cross-attention** pooling (DIN/BST-style) instead of a
-   symmetric mean. Model change → deferred (manual-first).
+- ✅ **Day-13 mean-pool bottleneck** — fixed by adding opt-in **candidate cross-attention**
+   pooling (`pooling="candidate_attention"`, DIN/BST-style) + `--min-eval-history` eval-filter;
+   exhibits the LONGER benefit (compressed 0.512→0.577; raw_256 beats chance-level recent-only).
+   Follow-ups: make it the default? multi-head / local-activation-MLP variant?
 - ⬜ **Day-13 compressed summary recomputed in `__getitem__`** (dominates wall-clock). Precompute
    & cache older summaries per (user, cutoff) offline.
 - ⬜ **Day-13 dominant-only summary** discards distribution — carry positive_rate / top-k

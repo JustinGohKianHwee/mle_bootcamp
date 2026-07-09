@@ -23,6 +23,62 @@ ML-engineering role. **Manual-first**, synthetic data only, single RTX 5070 Ti (
 > retrieval / semantic IDs and content-to-commerce intent as their own days, and (b) give
 > mixed precision its own GPU day. See "Coverage decision" note at the bottom.
 
+## OneTrans north-star framing
+
+_Added 2026-07-09. Docs/framing only — no day contents rewritten below yet; see the proposal._
+
+- **This roadmap remains the single source of truth.** OneTrans framing does **not** override
+  any day, phase boundary, or the manual-first / synthetic-only / 16 GB rules.
+- **OneTrans is now the personally/team-relevant north-star model** (repo owner's internship
+  team + expected FT team). See [../papers/onetrans_master_note.md](../papers/onetrans_master_note.md).
+- **Every remaining day should include a OneTrans mapping** (added to
+  [DAY_TEMPLATE.md](DAY_TEMPLATE.md)): which OneTrans part the concept explains, which
+  adaptation/debugging failure mode it helps diagnose, which repo module connects, and what to
+  ask the team.
+- **Goal is intuition, not reproduction.** We are **not** reproducing production OneTrans (a 16 GB
+  toy cannot, and claiming so would be dishonest). The goal is fluency at **adapting/debugging
+  OneTrans-style unified rankers**.
+- **The capstone (Day 23) should become a toy _OneTrans-lite_ design + debugging playground** —
+  a small unified sequence-token + feature-token transformer to *exercise the debugging
+  checklist* and measure offline + latency/memory tradeoffs. Design/debugging, not production.
+
+### Recommendation: **light restructuring (Option B)** — preserve the track, re-anchor 4 days
+
+Rationale: the roadmap is already OneTrans-shaped (sequence Days 12–14; feature interaction
+Day 19; user-side cache Day 21; calibration/GMV Day 22). The one gap vs OneTrans is that its
+thesis is **unification**, yet the plan currently keeps sequence modeling and feature interaction
+as **separate** days — the exact pooled-vector pipeline OneTrans replaces. So instead of a pure
+mapping overlay (Option A, too passive) or a OneTrans-only sprint (Option C — loses the
+comparative grounding, breadth, and manual-first pacing, and invites over-claiming), we keep the
+track and add a **sequence–feature cross-interaction / unification through-line** plus 4 targeted
+reframes.
+
+**Proposed day-description changes (apply on approval; not yet applied):**
+- **Day 14 (User memory / LMN):** add framing that user memory is a **durable-preference token /
+  user-side representation** feeding a unified backbone (and a cache-reuse source, forward-linking
+  Day 21) — vs a bolt-on memory beside a pooled vector.
+- **Day 19 (RankMixer / feature interaction):** the pivot. Reframe as the **feature-interaction
+  half of OneTrans** and explicitly pose the unification question — _what if feature tokens and
+  sequence tokens shared one Transformer with cross-attention?_ Add a small "unified vs separate"
+  comparison (toy: sequence tokens + feature tokens in one block) as the OneTrans intuition core.
+- **Day 21 (UG-Separation serving):** add OneTrans's **user-side KV/cache reuse + p99 + sequence-
+  shrinking/pyramid-compression** systems pillar; connect the staleness knob to train/serve skew.
+- **Day 23 (Capstone):** becomes the **OneTrans-lite** design + debugging-playground capstone
+  (unify the pieces built across Phase 3–4; run the debugging checklist; report offline + latency/
+  memory). Do **not** build the production platform.
+
+**Kept as supporting background (mapped, not re-centered):** Day 15 (multimodal offline features),
+Day 16 (intent features), Day 17 (semantic IDs / generative **retrieval** — a different family
+from OneTrans **ranking**; keep as comparison), Day 18 (data discipline), Day 20 (mixed precision —
+systems enabler), Day 22 (calibration discipline).
+
+**Already contributes (done):** Day 13 `candidate_attention_pool` is the first partial
+**sequence-feature cross-interaction** primitive; Day-13 compression is the **sequence-shrinking**
+intuition.
+
+> Anything OneTrans-architecture-specific in the note/mapping that isn't public is marked
+> **TODO: verify with paper/team** — do not invent internals.
+
 ## Proposed per-day topics
 
 These day-level topics are a working plan; **phase boundaries above are the contract**

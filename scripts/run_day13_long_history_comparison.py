@@ -144,6 +144,7 @@ def make_model(
     num_layers: int,
     num_heads: int,
     dropout: float,
+    pooling: str,
 ) -> RichHistoryRanker:
     return RichHistoryRanker(
         num_items=num_items,
@@ -156,6 +157,7 @@ def make_model(
         num_layers=num_layers,
         num_heads=num_heads,
         dropout=dropout,
+        pooling=pooling,
     )
 
 
@@ -346,6 +348,7 @@ def run_one_spec(
         num_layers=args.num_layers,
         num_heads=args.num_heads,
         dropout=args.dropout,
+        pooling=args.pooling,
     ).to(device)
 
     loss_fn = nn.BCEWithLogitsLoss()
@@ -451,6 +454,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--recent-seq-len", type=int, default=64)
     parser.add_argument("--raw-long-seq-len", type=int, default=256)
     parser.add_argument("--compressed-recent-len", type=int, default=64)
+
+    parser.add_argument(
+        "--pooling",
+        type=str,
+        default="mean",
+        choices=["mean", "candidate_attention"],
+        help="History pooling: masked mean, or DIN/BST-style candidate cross-attention.",
+    )
+    parser.add_argument(
+        "--min-eval-history",
+        type=int,
+        default=0,
+        help=(
+            "Keep only eval candidates whose true history length >= this. Focuses "
+            "the metric on long-history candidates (cuts position dilution). Training "
+            "set is unaffected."
+        ),
+    )
 
     parser.add_argument("--d-model", type=int, default=32)
     parser.add_argument("--num-layers", type=int, default=1)
@@ -563,6 +584,19 @@ def main() -> None:
         seed=args.seed,
     )
 
+    if args.min_eval_history > 0:
+        history_lens = [
+            len(ex.history_events) for ex in reference_dataset.examples
+        ]
+        eval_indices = [
+            i for i in eval_indices if history_lens[i] >= args.min_eval_history
+        ]
+        if not eval_indices:
+            raise ValueError(
+                "No eval candidates left after --min-eval-history filter; "
+                "lower the threshold or generate more events."
+            )
+
     specs = [
         RunSpec(
             mode=f"recent_only_{args.recent_seq_len}",
@@ -581,6 +615,8 @@ def main() -> None:
         ),
     ]
 
+    print(f"pooling: {args.pooling}")
+    print(f"min_eval_history: {args.min_eval_history}")
     print(f"num_interactions: {len(interactions)}")
     print(f"num_examples: {len(reference_dataset)}")
     print(f"train_examples: {len(train_indices)}")

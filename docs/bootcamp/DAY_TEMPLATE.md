@@ -24,6 +24,17 @@ honest — record what was simplified/deferred, not just what works.
 ## 4. Test / profiling summary
 - `pytest` result; properties independently verified; any GPU/throughput/memory numbers.
 
+## OneTrans mapping
+> North-star anchor — see [../papers/onetrans_master_note.md](../papers/onetrans_master_note.md).
+- **Which part of OneTrans does today's concept explain?** (sequence tokens · feature tokens ·
+  sequence-feature cross interaction · compression/shrinking · user memory · cache/serving ·
+  calibration/GMV · data discipline)
+- **What OneTrans / adaptation failure mode does this help diagnose?** (representation ·
+  feature-interaction · cross-interaction · compression · cache/train-serve mismatch · slice
+  regression · calibration · latency/p99/memory · heavy-vs-sparse / cold-vs-mature skew)
+- **What repo module or toy experiment connects to this?**
+- **What should I ask my mentor/team about this?** (add to the note's "Questions for team")
+
 ## 5. Limitations / deferred topics
 - Honest list of what's not done yet and why.
 

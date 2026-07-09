@@ -59,6 +59,7 @@ class RichHistoryRanker(nn.Module):
         d_ff: int | None = None,
         dropout: float = 0.0,
         pad_id: int = 0,
+        pooling: str = "mean",
     ) -> None:
         super().__init__()
 
@@ -74,6 +75,7 @@ class RichHistoryRanker(nn.Module):
         self.d_ff = d_ff if d_ff is not None else 4 * d_model
         self.dropout = dropout
         self.pad_id = pad_id
+        self.pooling = pooling
 
         self._validate_init_args()
 
@@ -158,6 +160,11 @@ class RichHistoryRanker(nn.Module):
             raise ValueError("d_model must be divisible by num_heads.")
         if self.pad_id != 0:
             raise ValueError("Only pad_id=0 is currently supported by this model.")
+        if self.pooling not in ("mean", "candidate_attention"):
+            raise ValueError(
+                "pooling must be 'mean' or 'candidate_attention', "
+                f"got {self.pooling!r}."
+            )
 
     def forward(
         self,
@@ -193,15 +200,25 @@ class RichHistoryRanker(nn.Module):
             candidate_item_id=candidate_item_id,
         )
 
-        x = self.encode_history(item_ids=item_ids,
-                                action_ids=action_ids,
-                                category_ids=category_ids,
-                                brand_ids=brand_ids,
-                                price_bucket_ids=price_bucket_ids,
-                                attention_mask=attention_mask)
-        x = self.masked_mean_pool(x, attention_mask=attention_mask)
+        token_states = self.encode_history(
+            item_ids=item_ids,
+            action_ids=action_ids,
+            category_ids=category_ids,
+            brand_ids=brand_ids,
+            price_bucket_ids=price_bucket_ids,
+            attention_mask=attention_mask,
+        )
 
         y = self.item_embedding(candidate_item_id)
+
+        if self.pooling == "candidate_attention":
+            x = self.candidate_attention_pool(
+                token_states,
+                attention_mask=attention_mask,
+                candidate_vec=y,
+            )
+        else:
+            x = self.masked_mean_pool(token_states, attention_mask=attention_mask)
 
         x_y = x * y
 
@@ -272,7 +289,43 @@ class RichHistoryRanker(nn.Module):
         count = mask.sum(dim=1).clamp_min(1.0)                      # (B, 1)
         pooled = summed / count                                     # (B, D)
         return pooled
-    
+
+    def candidate_attention_pool(
+        self,
+        token_states: torch.Tensor,
+        attention_mask: torch.Tensor,
+        candidate_vec: torch.Tensor,
+    ) -> torch.Tensor:
+        """DIN/BST-style target attention: pool history *by relevance to the candidate*.
+
+        Instead of averaging all history tokens (which washes out a single
+        summary token or a few older tokens), use the candidate embedding as the
+        attention query so the model can up-weight the history positions that
+        matter for *this* candidate.
+
+        Args:
+            token_states:  (B, T, D)   -- encoded history tokens
+            attention_mask:(B, T)      -- 1=real token, 0=PAD
+            candidate_vec: (B, D)      -- candidate item embedding (the query)
+
+        Returns:
+            pooled: (B, D)
+
+        Numerical note:
+            Every example has >= 1 real token (min_history_len >= 1), so no row
+            is fully masked and softmax never sees an all -inf row.
+        """
+        query = candidate_vec.unsqueeze(1)                          # (B, 1, D)
+        scores = (token_states * query).sum(dim=-1)                 # (B, T)
+        scores = scores / (self.d_model ** 0.5)
+
+        block = attention_mask == 0                                 # (B, T)
+        scores = scores.masked_fill(block, torch.finfo(scores.dtype).min)
+
+        weights = torch.softmax(scores, dim=1).unsqueeze(-1)        # (B, T, 1)
+        pooled = (token_states * weights).sum(dim=1)                # (B, D)
+        return pooled
+
     def _validate_forward_inputs(
         self,
         item_ids: torch.Tensor,

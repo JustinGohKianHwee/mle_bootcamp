@@ -203,7 +203,49 @@ it's the model.
 
 This is a stronger result than a rigged win: it **isolates the pooling/summary as the bottleneck**,
 which is exactly the LONGER/compression nuance — *older history only helps if the encoder and the
-summary preserve and expose the right signal.*
+summary preserve and expose the right signal.* **§8b resolves the plateau** by fixing the two
+causes directly.
+
+## 8b. Resolving the plateau — candidate-attention pooling + eval-filtering
+
+Two changes (model + experiment protocol), both opt-in and backward-compatible:
+
+1. **Candidate/target cross-attention pooling** (`RichHistoryRanker(pooling="candidate_attention")`,
+   `models/bst.py::candidate_attention_pool`). DIN/BST-style: use the **candidate embedding as the
+   attention query** over history token states, softmax over real tokens, weighted sum. This lets
+   the model *up-weight the summary token / the older L-tokens for this candidate* instead of
+   averaging them away. (`pooling="mean"` remains the default.)
+2. **Eval-filtering** (`--min-eval-history N`): keep only eval candidates whose true history length
+   ≥ N, so the metric is dominated by genuinely long-history candidates (recent window fully in the
+   R-phase, older region carrying L). Training set is unchanged.
+
+Data geometry: `older_preference_matters`, num_users=48, events_per_user=400, `recent_phase_len=120`
+(so the last 120 steps are R-biased), `recent_seq_len=32`, `raw_long_seq_len=256`,
+`compressed_recent_len=32`, `--min-eval-history 320`, epochs=6, bs=64.
+
+| pooling | recent_only_32 AUC | raw_256 AUC | compressed_32 AUC | raw_256 peak_alloc | compressed peak_alloc |
+|---|---:|---:|---:|---:|---:|
+| `mean` | 0.5049 | **0.6000** | 0.5115 | 299.7 MB | 25.5 MB |
+| `candidate_attention` | 0.5044 | **0.6205** | **0.5771** | 299.7 MB | 25.5 MB |
+
+**Readings (the LONGER story, quantified):**
+- **`recent_only_32` ≈ chance (~0.505) in both modes.** With the recent window fully inside the
+  R-phase it is *structurally blind* to the durable L-signal the label depends on. This is the
+  honest baseline the easy generator could never produce.
+- **Long history helps: `raw_256` ≫ `recent_only`** (0.600 mean / 0.620 attn). Raw attention over a
+  256-event window reaches back into the L-phase and recovers the signal — at **~12× the peak
+  memory** (300 MB vs 25 MB).
+- **Candidate-attention rescues the compressed summary: 0.5115 → 0.5771 (+0.066).** Mean-pool
+  averages the single summary token against 32 recent R-tokens and washes it out; candidate
+  attention weights it by relevance to the candidate. Compressed now captures **most of raw_256's
+  benefit (0.577 vs 0.620) at ~1/12 the memory (25 MB vs 300 MB)** — the exact LONGER trade-off.
+- The residual **compressed < raw** gap (0.577 vs 0.620) is the **compression loss** from a
+  *dominant-only* summary (§10) — richer summary features would narrow it.
+
+**Both interventions were necessary.** Without eval-filtering, position-dilution hides the effect
+(§8). Without candidate attention, the compressed summary stays washed out (`mean` row above). The
+plateau was a real model/protocol limitation, not a generator failure — and fixing the model, as
+predicted in the Day-13 closeout, exhibits the benefit.
 
 ## 9. TikTok / ByteDance relevance
 
@@ -219,7 +261,8 @@ summary preserve and expose the right signal.*
 - **Recompute in `__getitem__`** dominated wall-clock — precompute & cache older summaries per
   (user, cutoff) offline; serve them as features.
 - **Mean pooling** is too weak for match-style signals — use **target/candidate cross-attention**
-  (attend the candidate to history) instead of a symmetric mean.
+  (attend the candidate to history) instead of a symmetric mean. **Now implemented** as
+  `pooling="candidate_attention"` (see §8b); it is what unlocks the compressed summary.
 - **Dominant-only summary** discards distributional signal — carry `positive_rate`, top-k
   categories, counts, time-decayed stats, diversity.
 - **Every-event-is-a-candidate** dilutes long-history evaluation — in a stress test, filter eval
@@ -230,9 +273,12 @@ summary preserve and expose the right signal.*
 - Day-13 suite (89): `test_rich_sequence_dataset`, `test_bst`, `test_day13_bst_training_smoke`,
   `test_long_history`, `test_long_history_dataset`, `test_compressed_long_history_training_smoke`.
 - New: `test_long_history_scenarios.py` (12) — generator invariants for the harder scenarios.
+- New candidate-attention pooling tests in `test_bst.py` (5): invalid-pooling rejection, forward
+  shape + finite grads, convex combination over real tokens only, PAD-content irrelevance,
+  candidate-dependence (unlike mean-pool).
 - Review fixes (plumbing only, not model math): removed a duplicated nested dtype-validation loop
   and dead locals in `bst.py`. **No correctness bugs** found in the modeling code.
-- **Full suite: 403 passed.**
+- **Full suite: 408 passed** (after the candidate-attention pooling addition).
 
 ## 12. Misconceptions corrected (jotted honestly)
 
@@ -249,16 +295,19 @@ summary preserve and expose the right signal.*
 
 ## 13. Deferred / next steps
 
-- Precompute/cache compressed older summaries instead of recomputing in `__getitem__`.
-- Add **candidate cross-attention** pooling (would likely let older history win the harder
-  scenarios) — model change, deferred to keep manual-first scope.
-- Richer summary features (positive_rate, top-k categories, time-decay, diversity).
-- Optionally add `--scenario` to the window-sweep script and eval-filtering for long-history
-  candidates.
+- ✅ **Candidate cross-attention pooling** — implemented (§8b); exhibits the LONGER benefit
+  (compressed 0.512→0.577; raw_256 wins over chance-level recent-only).
+- Precompute/cache compressed older summaries instead of recomputing in `__getitem__`
+  (still dominates wall-clock).
+- **Richer summary features** (positive_rate, top-k categories, time-decay, diversity) to close the
+  residual compressed-vs-raw gap (0.577 vs 0.620).
+- Make `candidate_attention` the default and/or a small local-activation MLP (DIN-style) instead of
+  scaled dot-product; multi-head target attention.
+- Optionally add `--scenario` / `--pooling` / eval-filtering to the window-sweep script too.
 - Optionally route Day-13 runs through the Day-11 experiment CLI once mechanisms stabilize.
 - **Next day (per ROADMAP): Day 14 — explicit user memory / Large Memory Network (LMN)** concepts.
 
 ## 14. Commit status
 
 Ready. Suggested message:
-`day13: BST rich-feature ranker + long-history compression + harder scenarios`.
+`day13: BST ranker + long-history compression, harder scenarios + candidate-attention pooling`.

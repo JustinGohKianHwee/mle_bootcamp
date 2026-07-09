@@ -402,3 +402,101 @@ def test_encode_history_zeroes_pad_token_states() -> None:
 
     assert torch.allclose(token_states[0, 0], torch.zeros_like(token_states[0, 0]))
     assert torch.allclose(token_states[0, 1], torch.zeros_like(token_states[0, 1]))
+
+
+# ---------------------------------------------------------------------------
+# Candidate cross-attention pooling (DIN/BST-style).
+# ---------------------------------------------------------------------------
+
+
+def test_invalid_pooling_rejected() -> None:
+    with pytest.raises(ValueError):
+        make_model_kw(pooling="nonsense")
+
+
+def make_model_kw(**kwargs) -> RichHistoryRanker:
+    defaults = dict(
+        num_items=20,
+        num_actions=4,
+        num_categories=5,
+        num_brands=6,
+        num_price_buckets=3,
+        d_model=8,
+        max_seq_len=5,
+        num_layers=1,
+        num_heads=2,
+        dropout=0.0,
+    )
+    defaults.update(kwargs)
+    return RichHistoryRanker(**defaults)
+
+
+def test_candidate_attention_forward_shape_and_finite_grad() -> None:
+    model = make_model_kw(pooling="candidate_attention")
+    batch = make_batch()
+
+    logits = model(**batch)
+    assert logits.shape == (3,)
+
+    logits.sum().backward()
+    for parameter in model.parameters():
+        if parameter.grad is not None:
+            assert torch.isfinite(parameter.grad).all()
+
+
+def test_candidate_attention_pool_is_convex_over_real_tokens() -> None:
+    model = make_model_kw(pooling="candidate_attention", d_model=4, max_seq_len=4)
+
+    token_states = torch.randn(1, 4, 4)
+    attention_mask = torch.tensor([[0, 0, 1, 1]], dtype=torch.long)
+    candidate_vec = torch.randn(1, 4)
+
+    pooled = model.candidate_attention_pool(
+        token_states, attention_mask=attention_mask, candidate_vec=candidate_vec
+    )
+
+    # Pooled vector is a convex combination of the two REAL tokens only.
+    real = token_states[0, 2:]  # (2, 4)
+    lo = real.min(dim=0).values
+    hi = real.max(dim=0).values
+    assert torch.all(pooled[0] >= lo - 1e-5)
+    assert torch.all(pooled[0] <= hi + 1e-5)
+
+
+def test_candidate_attention_pool_ignores_pad_token_content() -> None:
+    # PAD token *content* must not affect the pooled output (PAD is masked out).
+    model = make_model_kw(pooling="candidate_attention", d_model=4, max_seq_len=4)
+
+    attention_mask = torch.tensor([[0, 0, 1, 1]], dtype=torch.long)
+    candidate_vec = torch.randn(1, 4)
+
+    base = torch.randn(1, 4, 4)
+    altered = base.clone()
+    altered[0, :2] = 999.0  # scribble on PAD positions
+
+    pooled_base = model.candidate_attention_pool(
+        base, attention_mask=attention_mask, candidate_vec=candidate_vec
+    )
+    pooled_altered = model.candidate_attention_pool(
+        altered, attention_mask=attention_mask, candidate_vec=candidate_vec
+    )
+
+    assert torch.allclose(pooled_base, pooled_altered, atol=1e-5)
+
+
+def test_candidate_attention_pool_depends_on_candidate() -> None:
+    # Different candidates should generally produce different pooled vectors,
+    # unlike mean pooling which is candidate-independent.
+    model = make_model_kw(pooling="candidate_attention", d_model=4, max_seq_len=4)
+
+    token_states = torch.randn(1, 4, 4)
+    attention_mask = torch.tensor([[1, 1, 1, 1]], dtype=torch.long)
+
+    pooled_a = model.candidate_attention_pool(
+        token_states, attention_mask=attention_mask, candidate_vec=torch.ones(1, 4)
+    )
+    pooled_b = model.candidate_attention_pool(
+        token_states, attention_mask=attention_mask, candidate_vec=-torch.ones(1, 4)
+    )
+
+    assert not torch.allclose(pooled_a, pooled_b, atol=1e-4)
