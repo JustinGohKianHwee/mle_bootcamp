@@ -20,15 +20,16 @@ it's the snapshot both assistants read first.
 
 ## Current position
 - **Phase:** 3 — Sequential / transformer-based + LLM-semantic recommendation (Days 12–18) — **in progress**
-- **Day:** 14 — explicit user memory (Large Memory Network-style) (**complete; ready to commit**)
-- **Active files:** `src/bootcamp/models/user_memory.py` (`CandidateMemoryRead`),
-  `src/bootcamp/models/user_memory_ranker.py` (`UserMemoryRanker`),
-  `src/bootcamp/data/user_memory_dataset.py` (`UserMemorySequenceDataset`),
-  `scripts/day14_memory_ablation.py`,
-  `tests/test_user_memory{,_dataset,_ranker,_training_smoke}.py`,
-  `docs/bootcamp/day14_user_memory.md`
-- **Next recommended step (per ROADMAP):** **Day 15 — multimodal + item-item (I2I) cold-start
-  features** (LEMUR / ItemRAG / LLM-I2I). *Do not start until asked.*
+- **Day:** 15 — multimodal + item-item (I2I) cold-start features (**complete; ready to commit**)
+- **Active files:** `src/bootcamp/features/multimodal_items.py`,
+  `src/bootcamp/models/multimodal_projector.py`, `src/bootcamp/features/i2i_graph.py`,
+  `src/bootcamp/models/day15_semantic_ranker.py`,
+  `src/bootcamp/experiment/day15_multimodal_i2i.py`,
+  `scripts/run_day15_multimodal_i2i.py`, `scripts/run_day15_multiseed.py`,
+  `tests/test_{multimodal_items,multimodal_projector,i2i_graph,day15_multimodal_i2i_pipeline}.py`,
+  `docs/bootcamp/day15_multimodal_i2i.md`
+- **Next recommended step (per ROADMAP):** **Day 16 — content-to-commerce intent mining**
+  (AIR / RecGPT) — move from *item representation* to *intent representation*. *Do not start until asked.*
 - **Roadmap:** **extended 20 → 23 days** (Day-10A coverage review): added Day 16
   (content-to-commerce intent, AIR), Day 17 (generative retrieval + semantic IDs, OneRec/HSTU),
   Day 20 (dedicated mixed-precision GPU); old Days 15/17 were overloaded. Phase *themes*
@@ -181,8 +182,21 @@ it's the snapshot both assistants read first.
   3 seeds) — smaller than the input-ablation lift (~+0.020–0.032) because a no-memory model
   compensates via recent history. Low-memory slice empty (chronological eval → heavy-history regime
   only). Tests: 51 Day-14. Day-14 doc added (tables, AUC-vs-BCE, misconceptions, OneTrans mapping).
+- **Day 15 (complete):** multimodal + I2I cold-start item features. Synthetic **frozen-encoder**
+  item vectors (`features/multimodal_items.py`: latent category/brand/price → text/image/metadata/
+  fused, item-side only, **no label leakage**); trainable recommender-side `MultimodalItemProjector`;
+  deterministic O(N²) `i2i_graph.py` (top-k cosine over `fused`, scalar max-similarity to a user's
+  **training-positive** history); `Day15SemanticRanker` with `id_only` / `multimodal` /
+  `multimodal_i2i` variants; `experiment/day15_multimodal_i2i.py` (cold items **held out of train**,
+  eval `new`=cold vs `warm`). **Reviewed — no correctness/leakage bugs** (cold excluded from train,
+  new-eval are cold, I2I histories = train positives only, eval labels only for AUC, device/shapes
+  sound, variants genuinely different). Added `scripts/run_day15_multiseed.py`. **Result (seeds
+  15–19, 3 ep):** multimodal lifts **new-item AUC 0.4962→0.5125** (+0.0163 over id_only, the
+  cold-start headline); `multimodal_i2i` beats id_only but **does not robustly beat multimodal-only**
+  (new 0.5095 < 0.5125) — scalar max-I2I is plausible but noisy/redundant. Absolute AUCs ~0.50–0.52
+  (weak-signal synthetic → mechanism validation only). Tests: 28 Day-15. Day-15 doc added.
 - Environment: `.venv` has torch 2.8.0+cu128, **CUDA available (verified)**; package
-  installed editable; `pytest` → **459 passed**. (Dev-only: `pypdf` installed in `.venv` to
+  installed editable; `pytest` → **487 passed**. (Dev-only: `pypdf` installed in `.venv` to
   read the two docs PDFs — not a project dependency.)
 
 ## ⚠️ Known drift / decisions needed

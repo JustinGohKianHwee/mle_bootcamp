@@ -4,6 +4,32 @@ Append one entry per working session. Newest at top. Keep entries terse.
 
 ---
 
+## Day 15 — Multimodal + I2I cold-start features (COMPLETE) — 2026-07-09
+- Reviewed (manual-first): `features/multimodal_items.py` (synthetic frozen text/image/metadata/
+  fused item vectors from category/brand/price latents), `models/multimodal_projector.py`
+  (trainable recommender-side projection), `features/i2i_graph.py` (deterministic O(N²) top-k
+  cosine graph + scalar max-similarity to training-positive history), `models/day15_semantic_ranker.py`
+  (`id_only`/`multimodal`/`multimodal_i2i`), `experiment/day15_multimodal_i2i.py`.
+- Review verdict: **no correctness/leakage bugs.** Verified: features use item-side info only (no
+  labels); **cold items held out of training**; new-item eval examples are exactly the cold items;
+  **I2I histories = training positives only** (used for train+eval, no eval-label leakage); graph
+  from `features.fused`, not projector output or labels; eval labels only feed AUC; device/shape
+  handling sound (cpu lookup tables indexed on cpu → `.to(device)`); the three variants are
+  genuinely different (distinct input pieces). Framing confirmed: frozen-encoder, not end-to-end.
+- Added `scripts/run_day15_multiseed.py` (mean metrics per model + lift over id_only). Reproduced
+  the reported numbers exactly.
+- Tests: `pytest tests/test_{multimodal_items,multimodal_projector,i2i_graph,day15_multimodal_i2i_pipeline}.py`
+  → **28 pass**; full suite **487 passed**.
+- Results (seeds 15–19, epochs 3, mean): id_only new 0.4962 / multimodal new **0.5125** (+0.0163) /
+  multimodal_i2i new 0.5095. **Multimodal improves cold-start (new-item) AUC over ID-only across
+  seeds; I2I does NOT robustly beat multimodal-only** (redundant/noisy scalar). Absolute AUC
+  ~0.50–0.52 → mechanism validation, not product evidence.
+- Lessons/misconceptions: projector feeds the **ranker**, not the I2I graph (graph uses fixed
+  `fused`); synthetic vectors are meaningful only via **shared latent structure** with label
+  generation (not real vision); targets from user-item compatibility, not arbitrary IDs; positive
+  history (I2I feature) ≠ negative sampling (labels/examples); frozen-encoder ≠ end-to-end.
+- **Next:** commit; then **Day 16 — content-to-commerce intent mining** (item repr → intent repr).
+
 ## Day 14 — Explicit user memory (LMN-style) (COMPLETE) — 2026-07-09
 - Implemented (manual-first, reviewed): `CandidateMemoryRead` (`models/user_memory.py`),
   `UserMemoryRanker` (`models/user_memory_ranker.py`), `UserMemorySequenceDataset`
